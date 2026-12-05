@@ -109,11 +109,11 @@ func Hangman(chatID, message string) string {
 			line = fmt.Sprintf("You already tried **%c**. Pick another letter!", c-32)
 		case strings.IndexByte(g.answer, c) >= 0:
 			g.tried[c] = true
-			line = fmt.Sprintf("✅ Yes, **%c** is in the word!", c-32)
+			line = fmt.Sprintf("Yes, **%c** is in the word!", c-32)
 		default:
 			g.tried[c] = true
 			g.wrong = append(g.wrong, c)
-			line = fmt.Sprintf("❌ No **%c** in this word.", c-32)
+			line = fmt.Sprintf("No **%c** in this word.", c-32)
 		}
 	} else if m := wordGuessRe.FindStringSubmatch(message); m != nil && len(m[1]) == len(g.answer) {
 		w := strings.ToLower(m[1])
@@ -123,7 +123,7 @@ func Hangman(chatID, message string) string {
 			}
 		} else {
 			g.wrong = append(g.wrong, '?')
-			line = fmt.Sprintf("❌ It's not **%s**.", strings.ToUpper(w))
+			line = fmt.Sprintf("It's not **%s**.", strings.ToUpper(w))
 		}
 	} else {
 		return "" // not a guess: leave it to the model
@@ -131,7 +131,7 @@ func Hangman(chatID, message string) string {
 	switch {
 	case g.solved():
 		g.over = true
-		return g.board(fmt.Sprintf("🎉 **You got it!** The word was **%s** (%d wrong guesses). Say *play hangman* to go again.", strings.ToUpper(g.answer), len(g.wrong)))
+		return g.board(fmt.Sprintf("**You got it!** The word was **%s** (%d wrong guesses). Say *play hangman* to go again.", strings.ToUpper(g.answer), len(g.wrong)))
 	case len(g.wrong) >= 6:
 		g.over = true
 		return g.board(fmt.Sprintf("Out of guesses! The word was **%s**. Say *play hangman* to try another.", strings.ToUpper(g.answer)))

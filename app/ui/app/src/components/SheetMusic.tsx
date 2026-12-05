@@ -40,7 +40,7 @@ const SheetMusic = React.memo(({ abc }: { abc: string }) => {
     <div className="my-6 overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-800">
       <div className="flex select-none items-center">
         <div className="px-4 py-2 font-mono text-[13px] text-neutral-500 dark:text-neutral-400">
-          ♪ sheet music{title ? ` · ${title}` : ""}
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 inline-block -translate-y-px" aria-hidden><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" /></svg>sheet music{title ? ` · ${title}` : ""}
         </div>
         <button
           type="button"

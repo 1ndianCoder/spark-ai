@@ -127,7 +127,7 @@ func Wordle(chatID, message string) string {
 		wordleGames[chatID] = &wordleGame{answer: pick()}
 		delete(hangmanGames, chatID) // one game at a time
 		return "Let's play **Wordle**! I've picked a secret 5-letter word.\n\n" +
-			"- Type any 5-letter word to guess\n- 🟩 **green**: right letter, right spot\n- 🟨 **yellow**: in the word, wrong spot\n- ⬜ **grey**: not in the word\n\nYou have **6 tries**. Say *give up* any time to see the word."
+			"- Type any 5-letter word to guess\n- **green**: right letter, right spot\n- **yellow**: in the word, wrong spot\n- **grey**: not in the word\n\nYou have **6 tries**. Say *give up* any time to see the word."
 	}
 	if g == nil || g.over {
 		return ""
@@ -148,7 +148,7 @@ func Wordle(chatID, message string) string {
 	switch {
 	case pattern == "ggggg":
 		g.over = true
-		out += fmt.Sprintf("🎉 **You got it in %d/6!** The word was **%s**. Say *play wordle* to go again.", turn, strings.ToUpper(g.answer))
+		out += fmt.Sprintf("**You got it in %d/6!** The word was **%s**. Say *play wordle* to go again.", turn, strings.ToUpper(g.answer))
 	case turn >= 6:
 		g.over = true
 		out += fmt.Sprintf("That was your last try. The word was **%s**. Say *play wordle* to try another.", strings.ToUpper(g.answer))

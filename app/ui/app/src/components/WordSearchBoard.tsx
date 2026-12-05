@@ -15,6 +15,19 @@ async function isWord(w: string): Promise<boolean> {
   }
 }
 
+
+// small icons (no emojis)
+const ICON = {
+  check: "M20 6 9 17l-5-5",
+  star: "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z",
+  trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3",
+};
+const Icon = ({ name, fill }: { name: keyof typeof ICON; fill?: string }) => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill={fill ?? "none"} stroke={fill ? "none" : "currentColor"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="mr-1 inline-block -translate-y-px" aria-hidden>
+    <path d={ICON[name]} />
+  </svg>
+);
+
 type Cell = [number, number];
 const COLOURS = ["#f87171", "#fb923c", "#facc15", "#4ade80", "#22d3ee", "#60a5fa", "#a78bfa", "#f472b6", "#34d399", "#fbbf24", "#818cf8", "#fb7185", "#2dd4bf", "#c084fc", "#a3e635"];
 
@@ -88,7 +101,7 @@ const WordSearchBoard = React.memo(({ text }: { text: string }) => {
   const [start, setStart] = useState<Cell | null>(null);
   const [hover, setHover] = useState<Cell | null>(null);
   const [found, setFound] = useState<{ word: string; cells: Cell[]; colour: string; bonus?: boolean }[]>([]);
-  const [flash, setFlash] = useState<string | null>(null);
+  const [flash, setFlash] = useState<React.ReactNode | null>(null);
   const dragged = useRef(false);
 
   const path = start && hover ? line(start, snap(start, hover))?.filter(([r, c]) => r >= 0 && r < rows && c >= 0 && c < cols) ?? null : null;
@@ -102,13 +115,13 @@ const WordSearchBoard = React.memo(({ text }: { text: string }) => {
     const s = cells.map(([r, c]) => grid[r][c]).join("");
     const rev = s.split("").reverse().join("");
     const word = words.find((w) => (w === s || w === rev) && !found.some((f) => f.word === w));
-    const say = (m: string) => {
+    const say = (m: React.ReactNode) => {
       setFlash(m);
       setTimeout(() => setFlash(null), 1400);
     };
     if (word) {
       setFound((f) => [...f, { word, cells, colour: COLOURS[f.filter((x) => !x.bonus).length % COLOURS.length] }]);
-      say(`✅ ${word}!`);
+      say(<><Icon name="check" />{word}!</>);
       return;
     }
     if (found.some((f) => f.word === s || f.word === rev)) return say("Already found that one");
@@ -118,7 +131,7 @@ const WordSearchBoard = React.memo(({ text }: { text: string }) => {
       const w = (await isWord(s)) ? s : (await isWord(rev)) ? rev : null;
       if (!w) return say("Not a word in the list. Try again!");
       setFound((f) => (f.some((x) => x.word === w) ? f : [...f, { word: w, cells, colour: "#94a3b8", bonus: true }]));
-      say(`⭐ Bonus word: ${w}!`);
+      say(<><Icon name="star" fill="#fbbf24" />Bonus word: {w}!</>);
     })();
   };
 
@@ -196,7 +209,7 @@ const WordSearchBoard = React.memo(({ text }: { text: string }) => {
         </ul>
       </div>
       <div className="min-w-[8rem]">
-        <div className="mb-2 text-sm font-semibold">⭐ Bonus words ({bonus.length})</div>
+        <div className="mb-2 text-sm font-semibold"><Icon name="star" fill="#fbbf24" />Bonus words ({bonus.length})</div>
         {bonus.length === 0 ? (
           <p className="max-w-[10rem] text-xs text-neutral-400">Find a real word that isn't on the list and it goes here.</p>
         ) : (
@@ -210,7 +223,7 @@ const WordSearchBoard = React.memo(({ text }: { text: string }) => {
           </ul>
         )}
         <div className="mt-3 min-h-[1.5rem] text-sm font-medium">
-          {done ? "🎉 You found them all!" : flash ?? (start ? "Now move to the last letter and click" : "Click the first letter of a word")}
+          {done ? <><Icon name="trophy" />You found them all!</> : flash ?? (start ? "Now move to the last letter and click" : "Click the first letter of a word")}
         </div>
       </div>
     </div>
