@@ -1,0 +1,282 @@
+//go:build darwin
+
+package localtools
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+// Config is what the user switched on in Settings (both off until they choose).
+type Config struct {
+	Files   bool `json:"files"`
+	Windows bool `json:"windows"`
+	Code    bool `json:"code"`   // run code (sandboxed), change files (with backups), make zips
+	School  bool `json:"school"` // include the Edval timetable
+}
+
+func configFile() string { return filepath.Join(home(), ".ollama", "custom.json") }
+
+func LoadConfig() Config {
+	var c Config
+	if b, err := os.ReadFile(configFile()); err == nil {
+		_ = json.Unmarshal(b, &c)
+	}
+	return c
+}
+
+func SaveConfig(c Config) error {
+	b, _ := json.MarshalIndent(c, "", "  ")
+	return os.WriteFile(configFile(), b, 0o644)
+}
+
+// a tool built from a name, a description, its parameters and a function
+type Tool struct {
+	name, desc, prompt string
+	params             map[string]string // name → description ("?" prefix = optional)
+	fn                 func(ctx context.Context, args map[string]any) (string, error)
+}
+
+func (t *Tool) Name() string        { return t.name }
+func (t *Tool) Description() string { return t.desc }
+func (t *Tool) Prompt() string      { return t.prompt }
+func (t *Tool) Schema() map[string]any {
+	props := map[string]any{}
+	req := []string{}
+	for k, d := range t.params {
+		if len(d) > 0 && d[0] == '?' {
+			d = d[1:]
+		} else {
+			req = append(req, k)
+		}
+		props[k] = map[string]any{"type": "string", "description": d}
+	}
+	return map[string]any{"type": "object", "properties": props, "required": req}
+}
+func (t *Tool) Execute(ctx context.Context, args map[string]any) (any, string, error) {
+	text, err := t.fn(ctx, args)
+	if err != nil {
+		return nil, "", err
+	}
+	return text, text, nil
+}
+
+func str(args map[string]any, k string) string {
+	if v, ok := args[k]; ok && v != nil {
+		return fmt.Sprint(v)
+	}
+	for _, v := range args { // small models sometimes name arguments differently
+		if s, ok := v.(string); ok && s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+// FileTools: search, list, read; write only when asked to make a file.
+func FileTools(canWrite bool) []*Tool {
+	ts := []*Tool{
+		{name: "search_files", desc: "Search the user's files (names and contents) in their home folder. Returns up to 25 paths. Use one or two simple keywords.",
+			params: map[string]string{"query": "Keywords, e.g. 'maths assessment'"},
+			fn:     func(ctx context.Context, a map[string]any) (string, error) { return Search(ctx, str(a, "query")) }},
+		{name: "list_folder", desc: "List what's in one of the user's folders, e.g. '~/Documents'.",
+			params: map[string]string{"path": "Folder path"},
+			fn:     func(ctx context.Context, a map[string]any) (string, error) { return List(str(a, "path")) }},
+		{name: "read_file", desc: "Read the text of a file (PDF, Word, PowerPoint, Excel, text, code…). Use a path a tool returned.",
+			params: map[string]string{"path": "File path"},
+			fn:     func(ctx context.Context, a map[string]any) (string, error) { return Read(ctx, str(a, "path")) }},
+	}
+	if canWrite {
+		ts = append(ts, &Tool{name: "write_file", desc: "Create a NEW file in the user's Documents/AI Files folder (never replaces one). Only when the user asks you to make or save a file.",
+			params: map[string]string{"name": "File name with extension, e.g. 'notes.md'", "content": "The complete content"},
+			fn: func(ctx context.Context, a map[string]any) (string, error) {
+				p, err := Write(fmt.Sprint(a["name"]), fmt.Sprint(a["content"]))
+				if err != nil {
+					return "", err
+				}
+				return "Saved as " + p, nil
+			}})
+	}
+	return ts
+}
+
+// CodeTools: run code in a sandbox, change code files (with backups), make zips.
+func CodeTools(zip bool) []*Tool {
+	ts := []*Tool{
+		{name: "run_code", desc: "Run a short program and get its output (in a sandbox: no internet, it can only write in AI Files/Code). Use it to test code or work something out.",
+			params: map[string]string{"language": "python, javascript or shell", "code": "The complete program"},
+			fn: func(ctx context.Context, a map[string]any) (string, error) {
+				return RunCode(ctx, fmt.Sprint(a["language"]), fmt.Sprint(a["code"]))
+			}},
+		{name: "edit_file", desc: "Change an existing code or text file. Read it first, then give the exact text to replace. The old version is backed up automatically.",
+			params: map[string]string{"path": "File path a tool returned", "find": "?The exact existing text to replace (leave out to replace the whole file)", "replace": "The new text"},
+			fn: func(ctx context.Context, a map[string]any) (string, error) {
+				find := ""
+				if v, ok := a["find"]; ok && v != nil {
+					find = fmt.Sprint(v)
+				}
+				return EditFile(fmt.Sprint(a["path"]), find, fmt.Sprint(a["replace"]))
+			}},
+	}
+	if zip {
+		ts = append(ts, &Tool{name: "make_zip", desc: "Pack a multi-file project (a website, a small app or game) into one .zip in AI Files, with step-by-step instructions inside.",
+			params: map[string]string{"name": "Zip name, e.g. 'snake-game.zip'", "files": "Every file, one after another. Start each with a line like === index.html === then its complete content.", "instructions": "Step-by-step: what's inside, how to open, install and run it"},
+			fn: func(ctx context.Context, a map[string]any) (string, error) {
+				return MakeZip(fmt.Sprint(a["name"]), fmt.Sprint(a["files"]), fmt.Sprint(a["instructions"]))
+			}})
+	}
+	return ts
+}
+
+// WindowTools: see and use the user's open windows.
+func WindowTools() []*Tool {
+	opt := "?Window number from list_windows (leave out for the one you last looked at)"
+	return []*Tool{
+		{name: "list_windows", desc: "List the user's open windows (every desktop), numbered.", params: map[string]string{},
+			fn: func(ctx context.Context, a map[string]any) (string, error) { return ListWindows(ctx) }},
+		{name: "look_at_window", desc: "Screenshot a window and get a numbered list of everything clickable in it.", params: map[string]string{"window": "Window number from list_windows, or the app's name"},
+			fn: func(ctx context.Context, a map[string]any) (string, error) { return Look(ctx, str(a, "window")) }},
+		{name: "click", desc: "Click something in a window. Give element (a # number from the latest list): it's exact. Only for things not in the list, give x and y from 0 to 1000 across the screenshot.",
+			params: map[string]string{"window": opt, "element": "?The # number to click", "x": "?0-1000 from the left", "y": "?0-1000 from the top", "double": "?'yes' to double-click (opens folders and files)", "right": "?'yes' to right-click (menus like New Folder)"},
+			fn:     Click},
+		{name: "drag", desc: "Drag one thing onto another in a window, e.g. an email onto a folder.",
+			params: map[string]string{"window": opt, "from": "# number to drag", "to": "# number to drop it on"},
+			fn:     Drag},
+		{name: "type_text", desc: "Type into whatever box has focus in a window (a folder name, a search…).",
+			params: map[string]string{"window": opt, "text": "What to type", "enter": "?'yes' to press Return after"},
+			fn:     TypeText},
+		{name: "press_key", desc: "Press a key: return, escape, tab, up, down, left, right, space, or cmd+a (select all).",
+			params: map[string]string{"window": opt, "key": "The key"},
+			fn:     PressKey},
+	}
+}
+
+// Prompt explains the tools to the model.
+func Prompt(files, windows, code bool) string {
+	s := ""
+	if code {
+		s += "You can run code with run_code (python, javascript or shell, in a sandbox with no internet) to test code or work things out, then report what the output shows. " +
+			"edit_file changes an existing file (read it first, replace exact lines; a backup is made). make_zip packs a multi-file project into a .zip in AI Files: put every file in with complete content and always give step-by-step instructions, then repeat them briefly.\n"
+	}
+	if files {
+		s += "You can use the user's files on this computer. search_files, list_folder and read_file reach their whole home folder (read-only). " +
+			"When they ask about their files, documents, notes or homework, call search_files first with one or two keywords, read the best match, then answer from it. " +
+			"Only use paths a tool returned; never invent a path, a file name, a date or contents. write_file only creates new files in Documents/AI Files, and only when asked.\n"
+	}
+	if windows {
+		s += "You can see and use the user's open windows. list_windows shows them; look_at_window gives a screenshot and a numbered list of clickable things. " +
+			"click(element: number) is exact, so prefer it; x/y only for things not listed. After each click or drag you get the window again. " +
+			"To make a folder in an app: right-click the parent folder, click the [menu] New Folder item, then type_text the name with enter. " +
+			"Anything that deletes, sends, buys or signs out is refused: tell the user to do that part. When the request is done, say so briefly and stop.\n"
+	}
+	return s
+}
+
+var fileWords = regexp.MustCompile(`(?i)\b(files?|folders?|documents?|docs?|pdfs?|notes|homework|assignments?|assessments?|assesments?|notifications?|worksheets?|essays?|reports?|folios?|rubrics?|downloads|desktop|spreadsheets?|slides|my (computer|mac|laptop))\b|\b(find|look for|search for|search|open|read|check)\s+(my|the|a|an|that)\b`)
+var makeFile = regexp.MustCompile(`(?i)\b(make|create|save|write|build|generate|export)\b[^.?!]{0,60}\b(files?|\.?(py|html?|js|ts|css|json|md|txt|csv)\b|web ?page|website|script|program|app|game|notes?)`)
+var codeWords = regexp.MustCompile(`(?i)\b(code|coding|script|program|run|execute|python|javascript|js|node|html|css|app|game|website|edit|change|fix|debug|bug|function|zip|calculate|compute)\b|\.(py|js|html|css|sh)\b`)
+var zipWords = regexp.MustCompile(`(?i)\b(zip|zipped|download|package|bundle|project|app|website|game)\b`)
+var windowWords = regexp.MustCompile(`(?i)\b(windows?|screen|click|drag|outlook|finder|safari|chrome|brave|teams|app|tab|button|folder|inbox|emails?|mail|sort|open)\b`)
+
+// Wanted decides, from the latest message, which tools to offer (small models misuse tools
+// they're given for no reason, so they only get them when the message is about them).
+func Wanted(cfg Config, message string) (files, write, windows, code, zip bool) {
+	files = cfg.Files && (fileWords.MatchString(message) || makeFile.MatchString(message))
+	write = files && makeFile.MatchString(message)
+	windows = cfg.Windows && windowWords.MatchString(message)
+	code = cfg.Code && codeWords.MatchString(message)
+	zip = code && zipWords.MatchString(message)
+	return
+}
+
+// Register adds the wanted tools to a registry (anything with Register(tools.Tool)).
+func Register[T any](r interface{ Register(T) }, cfg Config, message string, wrap func(*Tool) T) (files, windows bool) {
+	f, w, win, code, zip := Wanted(cfg, message)
+	if code {
+		for _, t := range CodeTools(zip) {
+			r.Register(wrap(t))
+		}
+		// changing files needs the file tools to find and read them
+		if cfg.Files && !f {
+			for _, t := range FileTools(false) {
+				r.Register(wrap(t))
+			}
+		}
+	}
+	if f {
+		for _, t := range FileTools(w) {
+			r.Register(wrap(t))
+		}
+	}
+	if win {
+		for _, t := range WindowTools() {
+			r.Register(wrap(t))
+		}
+	}
+	return f, win
+}
+
+var askAbilities = regexp.MustCompile(`(?i)\bwhat (can|could) you (do|help)|\bwhat are you (able|capable)|\bwhat (are )?your (features|abilities|skills|powers)\b|\bhow can you help\b|^\s*help\s*[?!.]*\s*$`)
+
+// AskingAbilities is true for "what can you do?"-type messages.
+func AskingAbilities(message string) bool { return askAbilities.MatchString(message) }
+
+// Abilities answers "what can you do?" truthfully, from what's switched on right now.
+func Abilities(message string, cloud, webSearch bool, skillCount int, alwaysSkills []string) string {
+	if !askAbilities.MatchString(message) {
+		return ""
+	}
+	cfg := LoadConfig()
+	var b strings.Builder
+	b.WriteString("The user is asking what you can do. Answer from this list only (it's what's set up right now), briefly, in Markdown with a short bullet list, and offer an example for each:\n")
+	b.WriteString("- Chat, explain, help with homework and writing, answer in Markdown.\n")
+	if skillCount > 0 {
+		fmt.Fprintf(&b, "- Use %d skills (instruction packs): they switch on by themselves when a message fits, or the user types / to pick one.", skillCount)
+		if len(alwaysSkills) > 0 {
+			fmt.Fprintf(&b, " Always on: %s.", strings.Join(alwaysSkills, ", "))
+		}
+		b.WriteString("\n")
+	}
+	if cloud {
+		b.WriteString("- You're a cloud model, so you can't use the user's files, windows, code running or timetable: suggest switching to a local model for those.\n")
+	} else {
+		if cfg.Files {
+			b.WriteString("- Search, read and summarise the user's files (PDF, Word, PowerPoint, Excel…), and save new files in Documents › AI Files.\n")
+		}
+		if cfg.Windows {
+			b.WriteString("- See and use their open windows (with a vision model): click, drag, type, e.g. sort emails into folders in Outlook. Never deletes, sends or buys.\n")
+		}
+		if cfg.Code {
+			b.WriteString("- Run Python, JavaScript or shell code safely (no internet), change code files (with backups), and make zips of projects with instructions.\n")
+		}
+		if cfg.School {
+			b.WriteString("- Answer questions about their school timetable (what's on today or tomorrow).\n")
+		}
+		var off []string
+		if !cfg.Files {
+			off = append(off, "using files")
+		}
+		if !cfg.Windows {
+			off = append(off, "using windows")
+		}
+		if !cfg.Code {
+			off = append(off, "running code and zips")
+		}
+		if !cfg.School {
+			off = append(off, "the timetable")
+		}
+		if len(off) > 0 {
+			fmt.Fprintf(&b, "- Can also do %s once switched on in Settings › Your computer.\n", strings.Join(off, ", "))
+		}
+	}
+	if webSearch {
+		b.WriteString("- Web search is switched on (the globe), but it only works when signed in to an Ollama account that includes it.\n")
+	}
+	b.WriteString("Don't call any tools to answer this question.")
+	return b.String()
+}
