@@ -1113,6 +1113,8 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 				registry.Register(&tools.WebSearch{})
 				registry.Register(&tools.WebFetch{})
 			}
+			registry.Register(&tools.FindPlaces{}) // Spark AI: maps (OpenStreetMap)
+			registry.Register(&tools.PlaceReviews{}) // Spark AI: reviews card
 		}
 	}
 

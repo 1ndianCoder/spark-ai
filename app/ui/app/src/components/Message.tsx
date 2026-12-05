@@ -1,3 +1,4 @@
+import { ReviewsCard, PlacesCard } from "@/components/PlaceCards";
 import { Message as MessageType, ToolCall, File } from "@/gotypes";
 import Thinking from "./Thinking";
 import StreamingMarkdownContent from "./StreamingMarkdownContent";
@@ -271,6 +272,27 @@ function ToolRoleContent({
     return (
       <BrowserToolResult toolResult={browserToolResult} content={content} />
     );
+  }
+  // Spark AI: maps and reviews show as cards
+  if (toolName === "place_reviews" || toolName === "find_places") {
+    let data: any = rawToolResult;
+    if (typeof data === "string") {
+      try {
+        data = JSON.parse(data);
+      } catch {
+        data = null;
+      }
+    }
+    if ((!data || typeof data !== "object") && content) {
+      try {
+        data = JSON.parse(content);
+      } catch {
+        data = null;
+      }
+    }
+    if (data && typeof data === "object") {
+      return toolName === "place_reviews" ? <ReviewsCard data={data} /> : <PlacesCard data={data} />;
+    }
   }
   return (
     // collapsible tool result with raw json

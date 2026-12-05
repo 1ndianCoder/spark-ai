@@ -184,11 +184,7 @@ function ChatForm({
     setSettings,
   ]);
 
-  useEffect(() => {
-    if (cloudDisabled && webSearchEnabled) {
-      setSettings({ WebSearchEnabled: false });
-    }
-  }, [cloudDisabled, webSearchEnabled, setSettings]);
+  // Spark AI: web search works without Ollama Cloud (free fallback search), so it stays on
 
   const removeFile = (index: number) => {
     setMessage((prev) => ({
@@ -247,15 +243,13 @@ function ChatForm({
     !cloudDisabled &&
     !isLoadingUser &&
     !isAuthenticated &&
-    ((webSearchEnabled && supportsWebSearch) || selectedModel?.isCloud());
+    !!selectedModel?.isCloud(); // web search needs no sign-in (free fallback)
 
   // Determine which feature to highlight in the banner
   const getActiveFeatureForBanner = () => {
     if (cloudDisabled) return null;
     if (!isAuthenticated) {
       if (loginPromptFeature) return loginPromptFeature;
-      if (webSearchEnabled && selectedModel?.isCloud()) return "webSearch";
-      if (webSearchEnabled) return "webSearch";
       if (selectedModel?.isCloud()) return "turbo";
     }
     return null;
@@ -496,7 +490,7 @@ function ChatForm({
       }));
 
     const useWebSearch =
-      supportsWebSearch && webSearchEnabled && !cloudDisabled;
+      supportsWebSearch && webSearchEnabled;
     const useThink = modelSupportsThinkingLevels
       ? thinkLevel
       : supportsThinkToggling
@@ -970,12 +964,9 @@ function ChatForm({
                 )}
                 <WebSearchButton
                   ref={webSearchButtonRef}
-                  isVisible={supportsWebSearch && cloudDisabled === false}
+                  isVisible={supportsWebSearch}
                   isActive={webSearchEnabled}
                   onToggle={() => {
-                    if (!webSearchEnabled && !isAuthenticated) {
-                      setLoginPromptFeature("webSearch");
-                    }
                     const enable = !webSearchEnabled;
                     if (supportsThinkToggling && enable) {
                       setSettings({
