@@ -2,6 +2,7 @@ import React from "react";
 import SheetMusic from "@/components/SheetMusic";
 import WordleBoard from "@/components/WordleBoard";
 import WordSearchBoard from "@/components/WordSearchBoard";
+import TicTacToeBoard from "./TicTacToeBoard";
 import {
   Streamdown,
   defaultRehypePlugins,
@@ -74,6 +75,7 @@ const CodeBlock = React.memo(
     if (language.toLowerCase() === "abc") return <SheetMusic abc={codeText} />;
     if (language.toLowerCase() === "wordle") return <WordleBoard text={codeText} />;
     if (language.toLowerCase() === "wordsearch") return <WordSearchBoard text={codeText} />;
+    if (language.toLowerCase() === "tictactoe") return <TicTacToeBoard text={codeText} />;
 
     return (
       <div className="relative bg-neutral-100 dark:bg-neutral-800 rounded-2xl overflow-hidden my-6">

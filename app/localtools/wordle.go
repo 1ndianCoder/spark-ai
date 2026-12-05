@@ -124,8 +124,8 @@ func Wordle(chatID, message string) string {
 	defer wordleMu.Unlock()
 	g := wordleGames[chatID]
 	if startWordle.MatchString(message) {
+		stopAllGames(chatID) // one game at a time
 		wordleGames[chatID] = &wordleGame{answer: pick()}
-		delete(hangmanGames, chatID) // one game at a time
 		return "Let's play **Wordle**! I've picked a secret 5-letter word.\n\n" +
 			"- Type any 5-letter word to guess\n- **green**: right letter, right spot\n- **yellow**: in the word, wrong spot\n- **grey**: not in the word\n\nYou have **6 tries**. Say *give up* any time to see the word."
 	}

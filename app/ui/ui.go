@@ -1063,6 +1063,9 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 			if reply == "" {
 				reply = localtools.WordSearch(chat.ID, text)
 			}
+			if reply == "" {
+				reply = localtools.MoreGames(chat.ID, text) // tic-tac-toe, number, scramble, rps, trivia
+			}
 			if reply != "" {
 				msg := store.NewMessage("assistant", reply, &store.MessageOptions{Model: req.Model})
 				chat.Messages = append(chat.Messages, msg)

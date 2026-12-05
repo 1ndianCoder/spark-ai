@@ -90,8 +90,8 @@ func Hangman(chatID, message string) string {
 	if startHangman.MatchString(message) {
 		words := append(append([]string{}, wordleWords...), hangmanExtra...)
 		g = &hangmanGame{answer: words[randN(len(words))], tried: map[byte]bool{}}
+		stopAllGames(chatID) // one game at a time
 		hangmanGames[chatID] = g
-		delete(wordleGames, chatID) // one game at a time
 		return "Let's play **Hangman**! I've picked a secret word.\n\n- Type **one letter** to guess it\n- Or type the **whole word** if you think you know it\n- **6 wrong guesses** and the drawing is finished\n- Say *give up* any time\n\n" + g.board("Your first letter?")
 	}
 	if g == nil || g.over {
