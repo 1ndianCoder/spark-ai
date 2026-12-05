@@ -14,7 +14,7 @@ func TestFindPlacesLive(t *testing.T) {
 	if os.Getenv("PLACES_LIVE") == "" {
 		t.Skip("set PLACES_LIVE=1")
 	}
-	r, _, err := (&FindPlaces{}).Execute(context.Background(), map[string]any{"what": "really good all you can eat japanese buffet", "near": "Haymarket, Sydney"})
+	r, _, err := (&FindPlaces{}).Execute(context.Background(), map[string]any{"what": "japanese all you can eat buffet with sushi", "near": "Haymarket, Sydney"})
 	if err != nil {
 		t.Fatal(err)
 	}

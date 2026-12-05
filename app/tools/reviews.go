@@ -204,7 +204,7 @@ func (p *PlaceReviews) Execute(ctx context.Context, args map[string]any) (any, s
 			continue
 		}
 		for _, res := range r.Results {
-			if !mentions(res.Title + " " + res.URL) || listPage.MatchString(res.Title) {
+			if !mentions(res.Title+" "+res.URL) || listPage.MatchString(res.Title) {
 				continue
 			}
 			src := sourceName(res.URL)
