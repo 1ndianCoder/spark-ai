@@ -26,6 +26,25 @@ type Place = {
 };
 export type Places = { area: string; lat?: number; lon?: number; places: Place[]; note?: string };
 
+
+// small line icons (no emojis)
+const Icon = ({ d, size = 14, className = "" }: { d: string; size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`inline-block shrink-0 ${className}`} aria-hidden>
+    <path d={d} />
+  </svg>
+);
+const PIN = "M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z";
+const UP = "M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 2 2.4l-1.4 7A2 2 0 0 1 18.4 21H7V10l4-8a3 3 0 0 1 4 3.9z";
+const DOWN = "M17 14V3M9 18.1 10 14H4.2a2 2 0 0 1-2-2.4l1.4-7A2 2 0 0 1 5.6 3H17v11l-4 8a3 3 0 0 1-4-3.9z";
+const INFO = "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01";
+const CLOCK = "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2";
+const STAR = "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z";
+const Star = ({ size = 11 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className="inline-block shrink-0" aria-hidden>
+    <path d={STAR} fill="#fbbf24" />
+  </svg>
+);
+
 const SOURCE_COLOUR: Record<string, string> = {
   "Uber Eats": "#06c167",
   Google: "#4285f4",
@@ -68,11 +87,13 @@ function verdict(avg?: number, good = 0, bad = 0) {
   return { text: "Mixed reviews", colour: "#f87171" };
 }
 
-function QuoteList({ title, items, colour, icon }: { title: string; items: Quote[]; colour: string; icon: string }) {
+function QuoteList({ title, items, colour, icon }: { title: string; items: Quote[]; colour: string; icon: React.ReactNode }) {
   return (
     <div className="flex-1 min-w-[15rem] rounded-xl p-3" style={{ background: `${colour}14`, border: `1px solid ${colour}33` }}>
       <div className="mb-2 text-sm font-semibold" style={{ color: colour }}>
-        {icon} {title}
+        <span className="inline-flex items-center gap-1.5">
+          {icon} {title}
+        </span>
       </div>
       {items.length === 0 ? (
         <p className="text-xs text-neutral-400">Nothing found.</p>
@@ -126,7 +147,7 @@ export const ReviewsCard = React.memo(({ data }: { data: Reviews }) => {
             >
               <span className="h-2 w-2 rounded-full" style={{ background: SOURCE_COLOUR[r.source] ?? "#a78bfa" }} />
               <span className="font-medium">{r.source}</span>
-              <span>★ {r.stars.toFixed(1)}</span>
+              <span className="inline-flex items-center gap-0.5"><Star /> {r.stars.toFixed(1)}</span>
               {r.count && <span className="text-neutral-400">({r.count})</span>}
             </a>
           ))}
@@ -136,11 +157,11 @@ export const ReviewsCard = React.memo(({ data }: { data: Reviews }) => {
       {/* only show the good/bad boxes when there's something to put in them */}
       {(data.good?.length ?? 0) + (data.bad?.length ?? 0) > 0 && (
         <div className="mt-3 flex flex-wrap gap-3">
-          <QuoteList title="Why it's good" items={data.good ?? []} colour="#4ade80" icon="👍" />
-          <QuoteList title="Why it's bad" items={data.bad ?? []} colour="#f87171" icon="👎" />
+          <QuoteList title="Why it's good" items={data.good ?? []} colour="#4ade80" icon={<Icon d={UP} />} />
+          <QuoteList title="Why it's bad" items={data.bad ?? []} colour="#f87171" icon={<Icon d={DOWN} />} />
         </div>
       )}
-      {data.note && <p className="mt-2 text-xs text-neutral-400">ℹ️ {data.note}</p>}
+      {data.note && <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-400"><Icon d={INFO} size={12} /> {data.note}</p>}
     </div>
   );
 });
@@ -220,7 +241,11 @@ function PlacesMap({ centre, places, hover, setHover }: { centre: { lat: number;
               {on && (
                 <div className="absolute left-1/2 top-[-30px] -translate-x-1/2 whitespace-nowrap rounded-md bg-black/85 px-2 py-1 text-[11px] text-white">
                   {p.name}
-                  {p.stars ? `  ★ ${p.stars.toFixed(1)}` : ""}
+                  {p.stars ? (
+                    <span className="ml-1.5 inline-flex items-center gap-0.5">
+                      <Star size={10} /> {p.stars.toFixed(1)}
+                    </span>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -241,7 +266,7 @@ export const PlacesCard = React.memo(({ data }: { data: Places }) => {
   return (
     <div className="my-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-neutral-100">
       <div className="mb-3 flex items-baseline justify-between gap-2">
-        <div className="text-sm font-semibold">📍 {places.length} places near {data.area?.split(",").slice(0, 2).join(",")}</div>
+        <div className="flex items-center gap-1.5 text-sm font-semibold"><Icon d={PIN} className="text-violet-300" /> {places.length} places near {data.area?.split(",").slice(0, 2).join(",")}</div>
         {places.some((p) => p.stars) && <div className="text-[11px] text-neutral-400">best rated first</div>}
       </div>
       {data.lat && data.lon && onMap.length > 0 ? <PlacesMap centre={{ lat: data.lat, lon: data.lon }} places={onMap} hover={hover} setHover={setHover} /> : null}
@@ -280,7 +305,7 @@ export const PlacesCard = React.memo(({ data }: { data: Places }) => {
                 <div className="mt-1.5 text-xs text-neutral-500">No rating found</div>
               )}
               {p.address && <div className="mt-1 text-xs">{p.address}</div>}
-              {p.opening_hours && <div className="mt-1 text-xs text-neutral-300">🕒 {p.opening_hours}</div>}
+              {p.opening_hours && <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-300"><Icon d={CLOCK} size={12} /> {p.opening_hours}</div>}
               <div className="mt-2 flex gap-3 text-xs">
                 <a href={p.map_link} target="_blank" rel="noreferrer" className="text-violet-300 hover:underline">
                   Open in Maps
@@ -295,7 +320,7 @@ export const PlacesCard = React.memo(({ data }: { data: Places }) => {
           ))}
         </div>
       ) : null}
-      {data.note && <p className="mt-2 text-xs text-neutral-400">ℹ️ {data.note}</p>}
+      {data.note && <p className="mt-2 flex items-center gap-1.5 text-xs text-neutral-400"><Icon d={INFO} size={12} /> {data.note}</p>}
     </div>
   );
 });
