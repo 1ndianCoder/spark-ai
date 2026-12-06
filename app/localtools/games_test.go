@@ -66,3 +66,53 @@ func TestRPS(t *testing.T) {
 		t.Fatal("match never ended")
 	}
 }
+
+func TestConnectFourBlocksAndWins(t *testing.T) {
+	MoreGames("c", "play connect four")
+	g := moreGames["c"].g2
+	// red has three in a row at the bottom: the computer must block column 4
+	g.grid[5][0], g.grid[5][1], g.grid[5][2] = 'R', 'R', 'R'
+	g.grid[4][0], g.grid[4][1] = 'Y', 'Y'
+	if c := g.c4AI(); c != 3 {
+		t.Fatalf("didn't block, played %d", c+1)
+	}
+	// a full game against "always column 1" must end
+	MoreGames("c", "connect 4")
+	for i := 0; i < 30 && moreGames["c"] != nil; i++ {
+		col := 1 + i%7
+		MoreGames("c", strconv.Itoa(col))
+	}
+	if moreGames["c"] != nil {
+		t.Fatal("game never ended")
+	}
+}
+
+func TestMathsCodeRiddle(t *testing.T) {
+	if out := MoreGames("m", "play maths quiz"); !strings.Contains(out, "Maths quiz") {
+		t.Fatal("maths quiz started trivia:", out)
+	}
+	for i := 0; i < 10; i++ {
+		MoreGames("m", strconv.Itoa(moreGames["m"].g2.ans))
+	}
+	if moreGames["m"] != nil {
+		t.Fatal("quiz didn't end")
+	}
+
+	MoreGames("k", "code breaker")
+	c := moreGames["k"].g2.code
+	if out := MoreGames("k", "1111"); !strings.Contains(out, "Right spot") {
+		t.Fatal(out)
+	}
+	if out := MoreGames("k", strconv.Itoa(c[0]*1000+c[1]*100+c[2]*10+c[3])); !strings.Contains(out, "cracked") {
+		t.Fatal(out)
+	}
+
+	MoreGames("q", "tell me a riddle")
+	r := riddles[moreGames["q"].g2.riddle]
+	if out := MoreGames("q", "hint"); !strings.Contains(out, "Hint") {
+		t.Fatal(out)
+	}
+	if out := MoreGames("q", "is it "+r.answers[0]); !strings.Contains(out, "Correct") {
+		t.Fatal(out)
+	}
+}

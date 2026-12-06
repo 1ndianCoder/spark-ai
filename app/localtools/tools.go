@@ -239,7 +239,7 @@ func Abilities(message string, cloud, webSearch bool, skillCount int, alwaysSkil
 	var b strings.Builder
 	b.WriteString("The user is asking what you can do. Answer from this list only (it's what's set up right now), briefly, in Markdown with a short bullet list, and offer an example for each:\n")
 	b.WriteString("- Chat, explain, help with homework and writing, answer in Markdown.\n")
-	b.WriteString("- Play games: Wordle, Hangman, word search, tic-tac-toe, guess the number, word scramble, rock paper scissors and trivia (e.g. say \"play tic tac toe\").\n")
+	b.WriteString("- Play games: Wordle, Hangman, word search, tic-tac-toe, Connect Four, guess the number, word scramble, rock paper scissors, trivia, a maths quiz, code breaker and riddles (e.g. say \"play tic tac toe\").\n")
 	if skillCount > 0 {
 		fmt.Fprintf(&b, "- Use %d skills (instruction packs): they switch on by themselves when a message fits, or the user types / to pick one.", skillCount)
 		if len(alwaysSkills) > 0 {

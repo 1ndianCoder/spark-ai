@@ -34,6 +34,9 @@ type moreGame struct {
 	// trivia
 	order []int
 	q     int
+
+	// connect four, maths quiz, code breaker, riddles (games2.go)
+	g2 *game2
 }
 
 var moreGames = map[string]*moreGame{}
@@ -62,6 +65,10 @@ func MoreGames(chatID, message string) string {
 	wordleMu.Lock()
 	defer wordleMu.Unlock()
 
+	// connect four, maths quiz, code breaker, riddles (checked first: "maths quiz" isn't trivia)
+	if out := startMore2(chatID, message); out != "" {
+		return out
+	}
 	switch {
 	case startTTT.MatchString(message):
 		stopAllGames(chatID)
@@ -104,6 +111,13 @@ func MoreGames(chatID, message string) string {
 			return fmt.Sprintf("No worries! The number was **%d**.", g.secret)
 		case "scramble":
 			return fmt.Sprintf("No worries! The word was **%s**. You got %d right.", strings.ToUpper(g.word), g.score)
+		case "code":
+			c := g.g2.code
+			return fmt.Sprintf("No worries! The code was **%d%d%d%d**.", c[0], c[1], c[2], c[3])
+		case "riddle":
+			return g.g2.riddleGiveUp()
+		case "maths":
+			return fmt.Sprintf("Quiz over! You got **%d** right.", g.score)
 		}
 		return "Game over. Say the game's name to play again!"
 	}
@@ -119,7 +133,7 @@ func MoreGames(chatID, message string) string {
 	case "trivia":
 		return g.triviaMove(chatID, message)
 	}
-	return ""
+	return g.play2(chatID, message)
 }
 
 func shuffled(n int) []int {
