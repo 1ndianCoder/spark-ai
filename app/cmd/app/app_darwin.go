@@ -536,6 +536,7 @@ func osRun(_ func(), hasCompletedFirstRun, startHidden, showOnboarding bool, _ s
 	}()
 
 	registerLaunchAgent(hasCompletedFirstRun)
+	startSparkLens()
 	if err := reconcileClaudeAppProxy(); err != nil {
 		slog.Warn("failed to start Claude gateway", "error", err)
 	}
@@ -2037,3 +2038,21 @@ func handleConnectURL() {
 
 // checkAndHandleExistingInstance is not needed on non-Windows platforms
 func checkAndHandleExistingInstance(_ string) {}
+
+// startSparkLens starts the ⌘⌥⌃Space screen helper bundled inside this app (if it isn't
+// already running). It keeps running after Spark AI quits, so the shortcut always works.
+func startSparkLens() {
+	if updater.BundlePath == "" {
+		return
+	}
+	lens := filepath.Join(updater.BundlePath, "Contents", "Resources", "Spark Lens.app")
+	if _, err := os.Stat(lens); err != nil {
+		return
+	}
+	if exec.Command("pgrep", "-f", "Spark Lens.app/Contents/MacOS/").Run() == nil {
+		return // already running
+	}
+	if err := exec.Command("open", "-g", lens).Start(); err != nil {
+		slog.Warn("couldn't start Spark Lens", "error", err)
+	}
+}

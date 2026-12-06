@@ -50,8 +50,32 @@ done
 # the native helper for the file and window tools (window list, clicks, PDF text…)
 swiftc -O app/localtools/native/winhelper.swift -o "$OUT/Contents/Resources/winhelper" 2>/dev/null
 
+# Spark Lens: ⌘⌥⌃Space shrinks the screen into a frame with an AI helper beside it
+LENS="$OUT/Contents/Resources/Spark Lens.app"
+mkdir -p "$LENS/Contents/MacOS" "$LENS/Contents/Resources"
+swiftc -O -parse-as-library app/lens/SparkLens.swift -o "$LENS/Contents/MacOS/Spark Lens"
+cp branding/icon.icns "$LENS/Contents/Resources/icon.icns"
+cat > "$LENS/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Spark Lens</string>
+  <key>CFBundleDisplayName</key><string>Spark Lens</string>
+  <key>CFBundleIdentifier</key><string>com.sparkai.lens</string>
+  <key>CFBundleExecutable</key><string>Spark Lens</string>
+  <key>CFBundleIconFile</key><string>icon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+</dict></plist>
+PLIST
+
 ID="-"
 security find-identity -p codesigning 2>/dev/null | grep -q '"Local AI Developer"' && ID="Local AI Developer"
+# sign Spark Lens on its own first (--deep skips apps inside Resources), so its
+# Screen Recording permission survives updates
+codesign --force --sign "$ID" --identifier com.sparkai.lens "$OUT/Contents/Resources/Spark Lens.app"
 codesign --force --deep --sign "$ID" "$OUT"
 echo ">>> built $OUT (signed: $ID)"
 
@@ -67,6 +91,7 @@ if [ "$1" = "install" ]; then
   sleep 2
   pkill -f "/Applications/Spark AI.app/Contents/MacOS/Ollama" 2>/dev/null || true
   sleep 1
+  pkill -f "Spark Lens.app/Contents/MacOS/" 2>/dev/null || true
   rm -rf "/Applications/Spark AI.app"
   mv "$NEW" "/Applications/Spark AI.app"
   # the older build of this app (named Ollama.app) is removed only if it's really ours

@@ -19,6 +19,7 @@ A friendly AI chat app for your Mac that runs **on your own computer**. It's a c
 - **Reads text in pictures**, even with models that can't see images
 - **Web search** that still works without an Ollama account
 - **See-through dark window**
+- **Spark Lens:** press **⌘⌥⌃Space** anywhere and your screen shrinks into a frame with an AI helper beside it. Ask "what should I press to…?" and a glowing ring shows the button (local vision models only; the picture never leaves your Mac)
 
 Every extra (files, windows, code) is **off until you turn it on** in Settings.
 
