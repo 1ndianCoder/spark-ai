@@ -99,7 +99,7 @@ final class Snapshot {
     }
 
     // a smaller JPEG for the model
-    func jpegBase64(maxWidth: CGFloat = 1400) -> String? {
+    func jpegBase64(maxWidth: CGFloat = 1024) -> String? {
         let w = CGFloat(image.width), h = CGFloat(image.height)
         let s = min(1, maxWidth / w)
         let size = NSSize(width: w * s, height: h * s)
@@ -171,13 +171,25 @@ final class Lens: ObservableObject {
             }
         }
         // the most accurate first
-        let order = ["qwen3-vl:8b-instruct", "qwen3-vl", "gemma4", "qwen3.5", "gemma3", "llava"]
+        let order = ["gemma4", "qwen3-vl:8b-instruct", "qwen3-vl", "qwen3.5", "gemma3", "llava"] // fastest first
         vision.sort { a, b in
             (order.firstIndex { a.hasPrefix($0) } ?? 99) < (order.firstIndex { b.hasPrefix($0) } ?? 99)
         }
         models = vision
-        if model.isEmpty || !vision.contains(model) { model = vision.first ?? "" }
+        let saved = UserDefaults.standard.string(forKey: "lensModel") ?? ""
+        if model.isEmpty || !vision.contains(model) { model = vision.contains(saved) ? saved : (vision.first ?? "") }
+        warmUp()
         if vision.isEmpty { problem = "No model that can see pictures is installed. In Spark AI, download qwen3-vl or gemma3." }
+    }
+
+    // load the model into memory while the user is still typing, so the answer comes faster
+    func warmUp() {
+        guard !model.isEmpty else { return }
+        UserDefaults.standard.set(model, forKey: "lensModel")
+        var req = URLRequest(url: engine.appendingPathComponent("api/generate"))
+        req.httpMethod = "POST"
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["model": model, "keep_alive": "15m"])
+        URLSession.shared.dataTask(with: req).resume()
     }
 
     func ask(_ q: String) {
@@ -187,7 +199,7 @@ final class Lens: ObservableObject {
         busy = true
         ring = nil
         let history = lines.dropLast(2)
-        let words = snap.texts.prefix(180).map(\.text).joined(separator: " | ")
+        let words = snap.texts.prefix(90).map(\.text).joined(separator: " | ")
         let system = """
         You are Spark Lens, a friendly helper that can see a picture of the user's whole Mac screen right now.
         First work out what kind of question it is:
@@ -205,7 +217,7 @@ final class Lens: ObservableObject {
         var user: [String: Any] = ["role": "user", "content": q]
         if let b64 = snap.jpegBase64() { user["images"] = [b64] }
         msgs.append(user)
-        var body: [String: Any] = ["model": model, "messages": msgs, "stream": true, "keep_alive": "10m"]
+        var body: [String: Any] = ["model": model, "messages": msgs, "stream": true, "keep_alive": "15m", "options": ["num_predict": 400]]
         if thinking.contains(model) { body["think"] = false }
 
         task = Task {
@@ -317,6 +329,7 @@ struct LensView: View {
             if !lens.models.isEmpty {
                 Picker("", selection: $lens.model) { ForEach(lens.models, id: \.self) { Text($0) } }
                     .labelsHidden().controlSize(.small)
+                    .onChange(of: lens.model) { _, _ in lens.warmUp() }
             }
 
             ScrollViewReader { sv in
