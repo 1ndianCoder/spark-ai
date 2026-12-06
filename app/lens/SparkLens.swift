@@ -189,14 +189,16 @@ final class Lens: ObservableObject {
         let history = lines.dropLast(2)
         let words = snap.texts.prefix(180).map(\.text).joined(separator: " | ")
         let system = """
-        You help someone use their Mac. You can see a picture of their whole screen right now. \
-        Answer their question in 1 to 4 short numbered steps about what to click or press, \
-        based on what's actually on the screen. Use the exact words shown on buttons and menus. \
-        If one thing on the screen right now is the next thing to click, finish with a last line exactly like: \
-        CLICK: <the exact text of that button, link or menu> \
-        Only use a CLICK line for text that's really on screen. If the answer is a keyboard shortcut, say which keys. \
+        You are Spark Lens, a friendly helper that can see a picture of the user's whole Mac screen right now.
+        First work out what kind of question it is:
+        - A normal question or chat (e.g. "what do you think of my wallpaper?", "what's this app?", "explain this"): \
+        answer naturally and warmly in a few sentences, talking about what's actually in the picture. No numbered steps, no CLICK line.
+        - A "how do I…" or "what should I press…" question: answer in 1 to 4 short numbered steps using the exact words \
+        shown on buttons and menus. If one thing on the screen is the next thing to click, finish with a last line exactly like:
+        CLICK: <the exact text of that button, link or menu>
+        Only use a CLICK line for text that's really on screen. If the answer is a keyboard shortcut, say which keys.
         Never tell them to type passwords into anything, and warn them before anything that deletes things or can't be undone.
-        Text found on the screen: \(words)
+        Text found on the screen (to help you read it): \(words)
         """
         var msgs: [[String: Any]] = [["role": "system", "content": system]]
         for l in history { msgs.append(["role": l.me ? "user" : "assistant", "content": l.text]) }
