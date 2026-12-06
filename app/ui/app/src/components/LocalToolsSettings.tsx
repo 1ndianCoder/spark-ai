@@ -5,7 +5,7 @@ import { Field, Label, Description } from "@/components/ui/fieldset";
 import { Switch } from "@/components/ui/switch";
 import { API_BASE } from "@/lib/config";
 
-type Config = { files: boolean; windows: boolean; code: boolean; school: boolean };
+type Config = { files: boolean; windows: boolean; code: boolean; school: boolean; terminal: boolean; apps: boolean };
 
 export default function LocalToolsSettings() {
   const qc = useQueryClient();
@@ -13,7 +13,7 @@ export default function LocalToolsSettings() {
     queryKey: ["custom-config"],
     queryFn: async () => (await (await fetch(`${API_BASE}/api/v1/custom`)).json()) as Config,
   });
-  const cfg = data ?? { files: false, windows: false, code: false, school: false };
+  const cfg = data ?? { files: false, windows: false, code: false, school: false, terminal: false, apps: false };
   const set = async (patch: Partial<Config>) => {
     await fetch(`${API_BASE}/api/v1/custom`, {
       method: "POST",
@@ -53,7 +53,7 @@ export default function LocalToolsSettings() {
                   Look at any open window and click, drag and type in it, e.g. sorting emails in
                   Outlook. Anything that deletes, sends, buys or signs out is refused. Needs a
                   vision model (like qwen3-vl) and, once, Screen Recording and Accessibility for
-                  Ollama in System Settings › Privacy &amp; Security. Cloud models never get this.
+                  Spark AI in System Settings › Privacy &amp; Security. Cloud models never get this.
                 </Description>
               </div>
               <Switch checked={cfg.windows} onChange={(v) => void set({ windows: v })} />
@@ -70,6 +70,33 @@ export default function LocalToolsSettings() {
                 </Description>
               </div>
               <Switch checked={cfg.code} onChange={(v) => void set({ code: v })} />
+            </div>
+          </Field>
+          <Field>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label>Let local models use the terminal</Label>
+                <Description>
+                  Run commands, install apps with Homebrew, use GitHub (through the gh tool you're
+                  signed in to) and start dev servers in the background. Anything that changes
+                  something waits for you to click Allow. Never allowed: sudo, turning off Mac
+                  security, wiping disks, handling passwords or deleting GitHub repos.
+                </Description>
+              </div>
+              <Switch checked={cfg.terminal} onChange={(v) => void set({ terminal: v })} />
+            </div>
+          </Field>
+          <Field>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label>Let local models use my other apps</Label>
+                <Description>
+                  Search, read and make notes in Apple Notes, write Outlook email drafts (you
+                  always press Send yourself) and open apps or websites. Works in the background
+                  while you do other things. macOS asks once per app.
+                </Description>
+              </div>
+              <Switch checked={cfg.apps} onChange={(v) => void set({ apps: v })} />
             </div>
           </Field>
           <Field>

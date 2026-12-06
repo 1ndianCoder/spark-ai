@@ -18,6 +18,9 @@ type Config struct {
 	Windows bool `json:"windows"`
 	Code    bool `json:"code"`   // run code (sandboxed), change files (with backups), make zips
 	School  bool `json:"school"` // include the Edval timetable
+	// Spark AI
+	Terminal bool `json:"terminal"` // run commands (asks first for anything that changes things)
+	Apps     bool `json:"apps"`     // Apple Notes, Outlook drafts, open apps
 }
 
 func configFile() string { return filepath.Join(home(), ".ollama", "custom.json") }
@@ -208,6 +211,17 @@ func Register[T any](r interface{ Register(T) }, cfg Config, message string, wra
 			r.Register(wrap(t))
 		}
 	}
+	// terminal and other apps, when they're switched on and the message is about them
+	if cfg.Terminal && terminalWords.MatchString(message) {
+		for _, t := range TerminalTools() {
+			r.Register(wrap(t))
+		}
+	}
+	if cfg.Apps && appWords.MatchString(message) {
+		for _, t := range AppTools() {
+			r.Register(wrap(t))
+		}
+	}
 	// make_file: save a document, table, page or code as a real file (any time it's asked)
 	r.Register(wrap(MakeFileTool()))
 	// folders shared with the + button: always available (the user chose them)
@@ -310,6 +324,27 @@ Don't fake dropdowns with numbered lists; use <details>.
 `
 	if canMakeFiles {
 		s += "Files: when the user asks you to make, create, save or export a file or document, call make_file with a good file name and the full content (" + MakeFileTypes + "). Write documents in Markdown even for pdf or docx. After saving, say the file name and that it's in Documents › AI Files. Never pretend to have saved a file without calling make_file.\n"
+	}
+	return s
+}
+
+var (
+	terminalWords = regexp.MustCompile(`(?i)\b(command|terminal|shell|run|install|uninstall|download|brew|homebrew|git|github|repo|repository|commit|push|pull|clone|branch|server|localhost|npm|npx|pnpm|yarn|node|python|pip|dev|build|deploy|vite|react|next\.?js|project|folder|directory|launch|start|stop|app|apps|application|update|upgrade|website|site|package|script|compile)\b`)
+	appWords      = regexp.MustCompile(`(?i)\b(note|notes|outlook|e-?mail|mail|draft|open|launch|app|minimalist)\b`)
+)
+
+// TerminalPrompt: how to use the terminal and app tools well
+func TerminalPrompt(terminal, apps bool) string {
+	s := ""
+	if terminal {
+		s += "You can use the Mac's terminal with run_command (one command at a time; chain steps with && when they belong together). " +
+			"Install apps with 'brew install --cask <name>' (search first with 'brew search <name>'), tools with 'brew install <name>'. " +
+			"GitHub works through the gh command, already signed in: e.g. 'gh repo create <name> --private --clone', 'git add -A && git commit -m \"…\" && git push'. Make new repos private unless the user says public. " +
+			"Start dev servers with start_process (e.g. 'npm run dev' in the project folder), then tell the user the web address; check process_output if something breaks. " +
+			"Anything that changes things waits for the user's OK on an approval card, so explain in one line what you're about to do before calling the tool. If the user says no, stop and ask. Never ask for passwords; if a command needs one, tell the user to run it themselves.\n"
+	}
+	if apps {
+		s += "You can use Apple Notes (notes_search, notes_read, notes_create), write Outlook email drafts with outlook_draft (the user sends them, never you) and open apps or websites with open_app. These work in the background while the user does other things.\n"
 	}
 	return s
 }

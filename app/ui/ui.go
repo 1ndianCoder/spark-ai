@@ -333,6 +333,20 @@ func (s *Server) Handler() http.Handler {
 		}
 		return json.NewEncoder(w).Encode(map[string]int{"added": n})
 	}))
+	// Spark AI: approval cards (Allow / Deny) for things that change something
+	mux.Handle("GET /api/v1/approvals", handle(func(w http.ResponseWriter, r *http.Request) error {
+		return json.NewEncoder(w).Encode(localtools.Pending())
+	}))
+	mux.Handle("POST /api/v1/approvals/{id}", handle(func(w http.ResponseWriter, r *http.Request) error {
+		var req struct {
+			Allow bool `json:"allow"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			return err
+		}
+		return json.NewEncoder(w).Encode(map[string]bool{"ok": localtools.Answer(r.PathValue("id"), req.Allow)})
+	}))
+
 	// Spark AI: the file viewer panel
 	mux.Handle("GET /api/v1/files", handle(func(w http.ResponseWriter, r *http.Request) error {
 		dir, entries, err := localtools.Browse(r.URL.Query().Get("dir"))
@@ -923,6 +937,7 @@ func reconstructBrowserState(messages []store.Message, defaultViewTokens int) *r
 }
 
 func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
+	chatStarted := time.Now() // Spark AI: long jobs get a "done" notification
 	w.Header().Set("Content-Type", "text/jsonl")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
@@ -1590,6 +1605,15 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 
 	json.NewEncoder(w).Encode(responses.ChatEvent{EventName: "done"})
 	flusher.Flush()
+	// Spark AI: tell the user when a long job (over 30 seconds) is finished, so they can work
+	// in other apps meanwhile
+	if time.Since(chatStarted) > 30*time.Second {
+		title := chat.Title
+		if title == "" {
+			title = "Your chat"
+		}
+		localtools.Notify("Spark AI is done", title)
+	}
 
 	if len(chat.Messages) > 0 {
 		chat.Messages[len(chat.Messages)-1].Stream = false
@@ -2225,6 +2249,9 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 	}
 	if !regexp.MustCompile(`(?i)(-|:)cloud$`).MatchString(model) {
 		extra = localtools.FormatPrompt(hasTool("make_file")) + "\n" + extra
+	}
+	if p := localtools.TerminalPrompt(hasTool("run_command"), hasTool("notes_search")); p != "" {
+		extra = p + "\n" + extra
 	}
 	if hasTool("list_folder") {
 		if p := localtools.FolderPrompt(); p != "" {

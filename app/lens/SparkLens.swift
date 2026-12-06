@@ -356,8 +356,19 @@ final class App: NSObject, NSApplicationDelegate {
 
     func toggle() { window == nil ? open() : close() }
 
+    // can we see other apps' windows? (window names are only visible with Screen Recording)
+    func canCapture() -> Bool {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return false }
+        let me = ProcessInfo.processInfo.processIdentifier
+        return list.contains { w in
+            (w[kCGWindowOwnerPID as String] as? Int32) != me && !((w[kCGWindowName as String] as? String) ?? "").isEmpty
+        }
+    }
+
     func open() {
-        if !CGPreflightScreenCaptureAccess() {
+        // macOS can keep saying "no" here until Lens restarts, even after you allowed it,
+        // so only ask when a picture really can't be taken
+        if !CGPreflightScreenCaptureAccess() && !canCapture() {
             CGRequestScreenCaptureAccess() // macOS shows its permission prompt
             let a = NSAlert()
             a.messageText = "Spark Lens needs to see your screen"
