@@ -127,6 +127,9 @@ func EditFile(given, find, replace string) (string, error) {
 	if !editable.MatchString(p) {
 		return "", fmt.Errorf("only code and text files can be changed")
 	}
+	if g, ok := grantFor(p); ok && !g.Write {
+		return "", fmt.Errorf("%s is shared as read-only, so its files can't be changed", tilde(g.Path))
+	}
 	old, err := os.ReadFile(p)
 	if err != nil {
 		return "", err

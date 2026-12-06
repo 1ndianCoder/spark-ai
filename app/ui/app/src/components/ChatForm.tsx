@@ -1,3 +1,4 @@
+import { AddMenu, SharedFolders } from "@/components/AddMenu";
 import Logo from "@/components/Logo";
 import SkillMenu, { useSkills, slashQuery, filterSkills, type SkillItem } from "@/components/SkillMenu";
 import { ModelPicker } from "@/components/ModelPicker";
@@ -31,7 +32,6 @@ import { ThinkButton } from "./ThinkButton";
 import { ErrorMessage } from "./ErrorMessage";
 import { processFiles } from "@/utils/fileValidation";
 import type { ImageData } from "@/types/webview";
-import { PlusIcon } from "@heroicons/react/24/outline";
 
 export type ThinkingLevel = "low" | "medium" | "high";
 
@@ -909,6 +909,9 @@ function ChatForm({
           />
         </div>
 
+        {/* Spark AI: folders shared with the + button */}
+        <SharedFolders />
+
         {/* Controls */}
         <div className="flex w-full items-center justify-end gap-2 px-3 pt-2">
           {/* Tool buttons - animate from underneath model picker */}
@@ -916,14 +919,7 @@ function ChatForm({
             <div className="flex-1 flex justify-end items-center gap-2">
               <div className={`flex gap-2`}>
                 {/* File Upload Buttons */}
-                <button
-                  type="button"
-                  onClick={handleFilesUpload}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer border border-transparent"
-                  title="Upload multiple files"
-                >
-                  <PlusIcon className="w-4.5 h-4.5 stroke-2 text-neutral-500 dark:text-neutral-400" />
-                </button>
+                <AddMenu onFiles={handleFilesUpload} />
                 {/* Thinking Level Button */}
                 {modelSupportsThinkingLevels && (
                   <>

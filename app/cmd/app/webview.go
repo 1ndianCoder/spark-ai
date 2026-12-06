@@ -284,6 +284,24 @@ func (w *Webview) Run(path string) unsafe.Pointer {
 			}()
 		})
 
+		// Spark AI: pick a folder to share with the chat (the + button → Folder)
+		wv.Bind("selectFolder", func() {
+			go func() {
+				callCallback := func(data interface{}) {
+					dataJSON, _ := json.Marshal(data)
+					wv.Dispatch(func() {
+						wv.Eval(fmt.Sprintf("window.__selectFolderCallback && window.__selectFolderCallback(%s)", dataJSON))
+					})
+				}
+				directory, err := dialog.Directory().Title("Choose a folder for Spark AI").Browse()
+				if err != nil {
+					callCallback(nil)
+					return
+				}
+				callCallback(directory)
+			}()
+		})
+
 		// Bind selectFiles function for selecting multiple files at once
 		wv.Bind("selectFiles", func() {
 			go func() {

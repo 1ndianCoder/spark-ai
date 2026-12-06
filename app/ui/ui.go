@@ -332,6 +332,31 @@ func (s *Server) Handler() http.Handler {
 		}
 		return json.NewEncoder(w).Encode(map[string]int{"added": n})
 	}))
+	// Spark AI: folders shared with the + button
+	mux.Handle("GET /api/v1/folders", handle(func(w http.ResponseWriter, r *http.Request) error {
+		gs := localtools.Folders()
+		if gs == nil {
+			gs = []localtools.FolderGrant{}
+		}
+		return json.NewEncoder(w).Encode(gs)
+	}))
+	mux.Handle("POST /api/v1/folders", handle(func(w http.ResponseWriter, r *http.Request) error {
+		var g localtools.FolderGrant
+		if err := json.NewDecoder(r.Body).Decode(&g); err != nil {
+			return err
+		}
+		if err := localtools.AddFolder(g.Path, g.Write); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		}
+		return json.NewEncoder(w).Encode(localtools.Folders())
+	}))
+	mux.Handle("DELETE /api/v1/folders", handle(func(w http.ResponseWriter, r *http.Request) error {
+		if err := localtools.RemoveFolder(r.URL.Query().Get("path")); err != nil {
+			return err
+		}
+		return json.NewEncoder(w).Encode(localtools.Folders())
+	}))
 	mux.Handle("GET /api/v1/custom", handle(func(w http.ResponseWriter, r *http.Request) error {
 		return json.NewEncoder(w).Encode(localtools.LoadConfig())
 	}))
@@ -2120,6 +2145,11 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 	}
 	if p := localtools.Prompt(hasTool("search_files"), hasTool("look_at_window"), hasTool("run_code")); p != "" {
 		extra = p + "\n" + extra
+	}
+	if hasTool("list_folder") {
+		if p := localtools.FolderPrompt(); p != "" {
+			extra = p + "\n" + extra
+		}
 	}
 	// exact maths, so small models don't get sums wrong
 	if c := localtools.Calc(lastUser); c != "" {

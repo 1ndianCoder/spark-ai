@@ -218,6 +218,10 @@ func Register[T any](r interface{ Register(T) }, cfg Config, message string, wra
 			r.Register(wrap(t))
 		}
 	}
+	// folders shared with the + button: always available (the user chose them)
+	for _, t := range FolderTools() {
+		r.Register(wrap(t))
+	}
 	return f, win
 }
 

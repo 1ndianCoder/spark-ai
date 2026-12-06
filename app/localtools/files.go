@@ -70,7 +70,23 @@ func allowed(given string) (string, error) {
 	}
 	real, err := filepath.EvalSymlinks(p)
 	if err != nil {
+		// maybe it's a path inside a folder shared with the + button
+		if r, _, ferr := inFolder(given, false); ferr == nil {
+			if _, serr := os.Stat(r); serr == nil {
+				return r, nil
+			}
+		}
 		return "", fmt.Errorf("not found: %s", given)
+	}
+	// folders shared with the + button are allowed (even outside the home folder)
+	if g, ok := grantFor(real); ok {
+		rel, _ := filepath.Rel(g.Path, real)
+		for _, part := range strings.Split(rel, string(os.PathSeparator)) {
+			if strings.HasPrefix(part, ".") && part != "." {
+				return "", fmt.Errorf("off limits (hidden file or folder): %s", given)
+			}
+		}
+		return real, nil
 	}
 	rel, err := filepath.Rel(home(), real)
 	if err != nil || strings.HasPrefix(rel, "..") {
