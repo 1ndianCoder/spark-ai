@@ -31,6 +31,10 @@ func (s *Store) CloudStatus() (bool, string, error) {
 	if err := s.ensureDB(); err != nil {
 		return false, "", err
 	}
+	// Spark AI is local only: Ollama's cloud (cloud models, sign-in, cloud search) is always off
+	if sparkLocalOnly {
+		return true, "config", nil
+	}
 
 	configDisabled, err := readServerConfigCloudDisabled()
 	if err != nil {
@@ -126,3 +130,6 @@ func cloudStatusSource(envDisabled bool, configDisabled bool) string {
 		return "none"
 	}
 }
+
+// sparkLocalOnly: Spark AI never uses Ollama's cloud
+const sparkLocalOnly = true

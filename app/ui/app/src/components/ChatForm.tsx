@@ -737,8 +737,8 @@ function ChatForm({
           }
           message={
             activeFeatureForBanner === "webSearch"
-              ? "Web search requires an Ollama account"
-              : "Cloud models require an Ollama account"
+              ? "Web search isn't available right now"
+              : "Spark AI only uses models on this Mac"
           }
           className="mb-4"
           onDismiss={() => {

@@ -13,8 +13,12 @@ import {
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+const SPARK_NO_ONBOARDING = true;
+
 export const Route = createFileRoute("/onboarding")({
   beforeLoad: async ({ context }) => {
+    // Spark AI: no sign-in welcome screens
+    if (SPARK_NO_ONBOARDING) throw redirect({ to: "/" });
     // Let developers review onboarding without resetting their local app data.
     if (
       import.meta.env.DEV &&

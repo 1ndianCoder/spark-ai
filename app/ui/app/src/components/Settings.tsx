@@ -79,6 +79,10 @@ interface CloudUpdateRequest {
 let latestCloudRequestId = 0;
 const savedConfirmationDuration = 3000;
 
+
+// Spark AI hides Ollama account, cloud and connected-apps settings (local models only)
+const SPARK_HIDE = false;
+
 export async function applySettingsDefaults({
   updateSettings,
   updateCloud,
@@ -421,7 +425,7 @@ export default function Settings() {
     } catch (error) {
       console.error("Failed to reset settings:", error);
       setResetError(
-        "Ollama could not reset every setting. Check the settings above and try again.",
+        "Spark AI could not reset every setting. Check the settings above and try again.",
       );
     } finally {
       setResettingToDefaults(false);
@@ -495,6 +499,9 @@ export default function Settings() {
           aria-busy={resettingToDefaults}
           className="mx-auto max-w-4xl space-y-4 border-0 p-0"
         >
+          {/* Spark AI: no account or sign-in (local models only) */}
+          {SPARK_HIDE && (
+            <>
           {/* Connect Ollama Account */}
           <div className="overflow-hidden rounded-xl bg-white dark:bg-neutral-800">
             <div className="p-4">
@@ -601,9 +608,12 @@ export default function Settings() {
               )}
             </div>
           </div>
+            </>
+          )}
           {/* Local Configuration */}
           <div className="relative overflow-hidden rounded-xl bg-white dark:bg-neutral-800">
             <div className="space-y-4 p-4">
+              {SPARK_HIDE && (
               <Field>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start space-x-3 flex-1">
@@ -631,8 +641,9 @@ export default function Settings() {
                   </div>
                 </div>
               </Field>
+              )}
 
-              {!isWindows && (
+              {SPARK_HIDE && !isWindows && (
                 <Field>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex flex-1 items-start space-x-3">
@@ -680,15 +691,15 @@ export default function Settings() {
                 </div>
               </Field>
 
-              {/* Expose Ollama */}
+              {/* Share with other devices */}
               <Field>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start space-x-3 flex-1">
                     <WifiIcon className="mt-1 h-5 w-5 flex-shrink-0 text-black dark:text-neutral-100" />
                     <div>
-                      <Label>Expose Ollama to the network</Label>
+                      <Label>Share with other devices</Label>
                       <Description>
-                        Allow other devices or services to access Ollama.
+                        Let other devices on your network use the AI models on this Mac.
                       </Description>
                     </div>
                   </div>
@@ -779,7 +790,7 @@ export default function Settings() {
             </div>
           </div>
 
-          {!isWindows && (
+          {SPARK_HIDE && !isWindows && (
             <section
               aria-labelledby="apps-settings-heading"
               className="space-y-2"

@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { getSettings } from "@/api";
+import { getSettings, updateSettings } from "@/api";
 import { CURRENT_ONBOARDING_VERSION, homeChatId } from "@/lib/onboarding";
 
 export const Route = createFileRoute("/")({
@@ -9,8 +9,9 @@ export const Route = createFileRoute("/")({
       queryFn: getSettings,
       staleTime: 0,
     });
+    // Spark AI: no sign-in welcome screens; mark setup as done and go to the chat
     if (settingsData.settings.OnboardingVersion < CURRENT_ONBOARDING_VERSION) {
-      throw redirect({ to: "/onboarding" });
+      void updateSettings({ ...settingsData.settings, OnboardingVersion: CURRENT_ONBOARDING_VERSION }).catch(() => {});
     }
 
     const chatId = homeChatId();

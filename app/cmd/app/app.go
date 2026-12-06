@@ -389,7 +389,7 @@ func runInitialWindowsUI(
 		showUIFn("/")
 		return
 	}
-	showUIFn("/connect")
+	showUIFn("/") // Spark AI: straight into the chat
 }
 
 func startHiddenTasks() {

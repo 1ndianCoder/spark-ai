@@ -6,9 +6,78 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="/src/index.css" />
-    <title>Ollama</title>
+    <title>Spark AI</title>
   </head>
   <body class="bg-white dark:bg-neutral-900 select-text">
+    <!-- Spark AI loading screen: shows instantly, then the spark flies into the chat -->
+    <style>
+      #spark-splash {
+        position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
+        background: radial-gradient(1200px 700px at 50% 45%, #2a1650 0%, #120a24 45%, #050308 100%);
+        transition: opacity .7s cubic-bezier(.4,0,.2,1), backdrop-filter .7s, filter .7s;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+        -webkit-user-select: none; user-select: none;
+      }
+      #spark-splash .stage { position: relative; width: 220px; height: 220px; transition: transform .8s cubic-bezier(.6,-0.1,.3,1.1), opacity .6s; }
+      #spark-splash .halo {
+        position: absolute; inset: -40px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(192,132,252,.55) 0%, rgba(168,85,247,.18) 40%, transparent 70%);
+        animation: ss-breathe 2.4s ease-in-out infinite;
+      }
+      #spark-splash .ring { position: absolute; inset: 14px; border-radius: 50%; border: 1.5px dashed rgba(232,121,249,.45); animation: ss-spin 9s linear infinite; }
+      #spark-splash .ring.two { inset: 34px; border-style: dotted; border-color: rgba(251,191,36,.35); animation-duration: 6s; animation-direction: reverse; }
+      #spark-splash svg.main { position: absolute; inset: 40px; filter: drop-shadow(0 0 18px rgba(232,121,249,.85)); animation: ss-enter 1s cubic-bezier(.2,1.4,.4,1) both, ss-pulse 2.4s ease-in-out 1s infinite; }
+      #spark-splash .mini { position: absolute; width: 22px; height: 22px; animation: ss-twinkle 1.8s ease-in-out infinite; }
+      #spark-splash .mini.a { top: 6px; right: 18px; }
+      #spark-splash .mini.b { bottom: 20px; left: 8px; width: 14px; height: 14px; animation-delay: .6s; }
+      #spark-splash .mini.c { top: 40%; right: -6px; width: 12px; height: 12px; animation-delay: 1.1s; }
+      #spark-splash .title {
+        margin-top: 26px; text-align: center; font-size: 34px; font-weight: 700; letter-spacing: .5px;
+        background: linear-gradient(90deg, #c4b5fd, #f0abfc, #fde68a, #f0abfc, #c4b5fd); background-size: 300% 100%;
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        animation: ss-shimmer 3s linear infinite, ss-rise .9s .25s cubic-bezier(.2,.9,.3,1) both;
+      }
+      #spark-splash .sub { margin-top: 10px; text-align: center; color: rgba(255,255,255,.45); font-size: 13px; animation: ss-rise .9s .45s both; }
+      #spark-splash .bar { margin: 18px auto 0; width: 160px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; animation: ss-rise .9s .55s both; }
+      #spark-splash .bar i { display: block; height: 100%; width: 40%; border-radius: 3px; background: linear-gradient(90deg, #a78bfa, #e879f9, #fbbf24); animation: ss-load 1.3s ease-in-out infinite; }
+      /* leaving: the spark shoots up into the chat and the screen dissolves */
+      #spark-splash.leaving { opacity: 0; filter: blur(6px); pointer-events: none; }
+      #spark-splash.leaving .stage { transform: translateY(-22vh) scale(.42); }
+      #spark-splash.leaving .title, #spark-splash.leaving .sub, #spark-splash.leaving .bar { opacity: 0; transform: translateY(10px); transition: all .35s; }
+      @keyframes ss-spin { to { transform: rotate(360deg); } }
+      @keyframes ss-breathe { 0%,100% { transform: scale(.9); opacity: .6; } 50% { transform: scale(1.1); opacity: 1; } }
+      @keyframes ss-enter { from { transform: scale(0) rotate(-180deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+      @keyframes ss-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+      @keyframes ss-twinkle { 0%,100% { transform: scale(.4) rotate(0); opacity: .2; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+      @keyframes ss-shimmer { to { background-position: 300% 0; } }
+      @keyframes ss-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+      @keyframes ss-load { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+      @media (prefers-reduced-motion: reduce) { #spark-splash * { animation: none !important; } }
+    </style>
+    <div id="spark-splash">
+      <div>
+        <div class="stage">
+          <div class="halo"></div>
+          <div class="ring"></div>
+          <div class="ring two"></div>
+          <svg class="main" viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="ssg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset=".55" stop-color="#e879f9"/><stop offset="1" stop-color="#fbbf24"/></linearGradient>
+              <linearGradient id="sss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            </defs>
+            <path d="M50 2 C57 43 57 43 98 50 C57 57 57 57 50 98 C43 57 43 57 2 50 C43 43 43 43 50 2Z" fill="url(#ssg)"/>
+            <path d="M50 2 C57 43 57 43 98 50 C57 57 57 57 50 98 C43 57 43 57 2 50 C43 43 43 43 50 2Z" fill="url(#sss)"/>
+            <circle cx="50" cy="50" r="5" fill="#fff" opacity=".95"/>
+          </svg>
+          <svg class="mini a" viewBox="0 0 100 100"><path d="M50 0 C58 42 58 42 100 50 C58 58 58 58 50 100 C42 58 42 58 0 50 C42 42 42 42 50 0Z" fill="#f5d0fe"/></svg>
+          <svg class="mini b" viewBox="0 0 100 100"><path d="M50 0 C58 42 58 42 100 50 C58 58 58 58 50 100 C42 58 42 58 0 50 C42 42 42 42 50 0Z" fill="#fde68a"/></svg>
+          <svg class="mini c" viewBox="0 0 100 100"><path d="M50 0 C58 42 58 42 100 50 C58 58 58 58 50 100 C42 58 42 58 0 50 C42 42 42 42 50 0Z" fill="#c4b5fd"/></svg>
+        </div>
+        <div class="title">Spark AI</div>
+        <div class="sub">Waking up your AI…</div>
+        <div class="bar"><i></i></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>

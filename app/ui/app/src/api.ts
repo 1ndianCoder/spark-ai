@@ -314,7 +314,7 @@ export async function getClaudeDesktopAvailableModels(
           }),
       );
   } catch (err) {
-    throw new Error(`Failed to fetch Ollama models: ${err}`);
+    throw new Error(`Couldn't load your models: ${err}`);
   }
 }
 

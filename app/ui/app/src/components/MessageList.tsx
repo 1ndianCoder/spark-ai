@@ -1,3 +1,4 @@
+import { SparkSpinner } from "@/components/SparkSpinner";
 import { Message as MessageType, DownloadEvent, ErrorEvent } from "@/gotypes";
 import React from "react";
 import Message from "./Message";
@@ -39,7 +40,7 @@ export default function MessageList({
     ) {
       timer = window.setTimeout(() => {
         setShowDots(true);
-      }, 750); // Wait 750ms before showing dots
+      }, 200); // a moment before the spark shows
     } else {
       setShowDots(false);
     }
@@ -111,32 +112,8 @@ export default function MessageList({
         <ErrorMessage error={error} />
       )}
 
-      {/* Indeterminate loading indicator */}
-      {showDots && (
-        <div className="flex items-center space-x-1.5 py-3 mt-2 self-start rounded-full px-4 min-w-0 bg-neutral-100 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700">
-          <div
-            className="w-1.5 h-1.5 bg-neutral-400 dark:bg-neutral-500 rounded-full opacity-0"
-            style={{
-              animation: "typing 1.4s infinite",
-              animationDelay: "0s",
-            }}
-          />
-          <div
-            className="w-1.5 h-1.5 bg-neutral-400 dark:bg-neutral-500 rounded-full opacity-0"
-            style={{
-              animation: "typing 1.4s infinite",
-              animationDelay: "0.15s",
-            }}
-          />
-          <div
-            className="w-1.5 h-1.5 bg-neutral-400 dark:bg-neutral-500 rounded-full opacity-0"
-            style={{
-              animation: "typing 1.4s infinite",
-              animationDelay: "0.3s",
-            }}
-          />
-        </div>
-      )}
+      {/* Spark AI: a spinning spark while the AI gets going */}
+      {showDots && <SparkSpinner label={isWaitingForLoad ? "Loading the model" : "Thinking"} />}
 
       {/* Downloading model */}
       {/* Only show for models larger than 1KiB */}

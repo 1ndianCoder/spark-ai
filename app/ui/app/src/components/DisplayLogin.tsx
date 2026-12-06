@@ -65,7 +65,7 @@ export const DisplayLogin = ({
 
   return (
     <Display
-      message={message || "Cloud models require an Ollama account"}
+      message={message || "Spark AI only uses models on this Mac"}
       action={action}
       className={className}
       onDismiss={onDismiss}

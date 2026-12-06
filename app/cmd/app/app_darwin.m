@@ -58,10 +58,9 @@ static void configureChatGPTRestartAlert(NSAlert *alert,
 
 static BOOL shouldShowAppsInMenu(void) {
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    if ([defaults objectForKey:ShowAppsInMenuDefaultsKey] == nil) {
-        return YES;
-    }
-    return [defaults boolForKey:ShowAppsInMenuDefaultsKey];
+    // Spark AI: no connected apps (they need Ollama's cloud)
+    (void)defaults;
+    return NO;
 }
 
 static NSImage *integrationAppIcon(NSString *appName,
@@ -507,7 +506,7 @@ static NSImage *ollamaApplicationIcon(void) {
     [self applyShowAppsInMenu:shouldShowAppsInMenu()];
 
     NSMenuItem *appsMenuItem =
-        [[NSMenuItem alloc] initWithTitle:@"Open Ollama"
+        [[NSMenuItem alloc] initWithTitle:@"Open Spark AI"
                                    action:@selector(appsUI)
                             keyEquivalent:@""];
     [appsMenuItem setTarget:self];
@@ -536,7 +535,7 @@ static NSImage *ollamaApplicationIcon(void) {
 
     [menu addItem:[NSMenuItem separatorItem]];
 
-    [menu addItemWithTitle:@"Quit Ollama"
+    [menu addItemWithTitle:@"Quit Spark AI"
                     action:@selector(requestQuit)
              keyEquivalent:@"q"];
 
@@ -552,7 +551,7 @@ static NSImage *ollamaApplicationIcon(void) {
     [self refreshStatusItem];
 
     // Application menu
-    NSString *appName = @"Ollama";
+    NSString *appName = @"Spark AI";
 
     NSMenu *mainMenu = [[NSMenu alloc] init];
     NSMenuItem *appMenuItem = [[NSMenuItem alloc] initWithTitle:appName
@@ -659,7 +658,7 @@ static NSImage *ollamaApplicationIcon(void) {
         } else if (showOnboarding) {
             StartUI("/");
         } else {
-            StartUI("/connect");
+            StartUI("/"); // Spark AI: straight into the chat, not the Apps page
         }
     });
 }
@@ -1527,7 +1526,7 @@ didCompleteWithError:(NSError *)error {
         self.statusItem.button.image = statusImage;
     } else {
         self.statusItem.button.image = nil;
-        self.statusItem.button.title = @"Ollama";
+        self.statusItem.button.title = @"Spark AI";
     }
 }
 
@@ -1588,7 +1587,7 @@ didCompleteWithError:(NSError *)error {
             NSAlert *alert = [[NSAlert alloc] init];
             [alert setAlertStyle:NSAlertStyleWarning];
             [alert setIcon:ollamaApplicationIcon()];
-            [alert setMessageText:@"Unable to quit Ollama"];
+            [alert setMessageText:@"Unable to quit Spark AI"];
             [alert setInformativeText:
                 @"Ollama couldn’t update Claude, so it is still running. Check the Ollama log and try again."];
             [alert runModal];
@@ -2033,7 +2032,7 @@ bool moveToApplications(const char *src) {
 }
 
 AuthorizationRef getSymlinkAuthorization() {
-    return getAuthorization(@"Ollama is trying to install its command line "
+    return getAuthorization(@"Spark AI is trying to install its command line "
                             @"interface (CLI) tool.",
                             @"symlink");
 }
@@ -2185,7 +2184,7 @@ enum AppMove askToMoveToApplications() {
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setMessageText:@"Move to Applications?"];
     [alert setInformativeText:
-               @"Ollama works best when run from the Applications directory."];
+               @"Spark AI works best when run from the Applications folder."];
     [alert addButtonWithTitle:@"Move to Applications"];
     [alert addButtonWithTitle:@"Don't move"];
 

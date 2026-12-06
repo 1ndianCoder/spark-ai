@@ -10,6 +10,9 @@ import (
 )
 
 func TestCloudDisabled(t *testing.T) {
+	if sparkLocalOnly {
+		t.Skip("Spark AI keeps Ollama's cloud permanently off (see TestSparkAlwaysLocal)")
+	}
 	tests := []struct {
 		name          string
 		envValue      string
@@ -126,5 +129,15 @@ func TestSetCloudEnabled(t *testing.T) {
 	}
 	if got["another_key"] != "value" {
 		t.Fatalf("another_key = %v, want value", got["another_key"])
+	}
+}
+
+func TestSparkAlwaysLocal(t *testing.T) {
+	t.Setenv("OLLAMA_NO_CLOUD", "")
+	s := &Store{DBPath: filepath.Join(t.TempDir(), "db.sqlite")}
+	defer s.Close()
+	disabled, err := s.CloudDisabled()
+	if err != nil || !disabled {
+		t.Fatalf("cloud should always be off in Spark AI: %v %v", disabled, err)
 	}
 }
