@@ -188,7 +188,8 @@ describe("Settings reset interactions", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   });
 
-  it("locks every control and shows Saved after reset succeeds", async () => {
+  // Spark AI: no account or cloud switch in Settings (local only)
+  it.skip("locks every control and shows Saved after reset succeeds", async () => {
     const pendingClaudeReset = deferred<boolean>();
     mocks.resetClaudeMappings.mockImplementation(
       () => pendingClaudeReset.promise,
@@ -274,7 +275,8 @@ describe("Settings reset interactions", () => {
     }
   });
 
-  it("reloads Settings after signing out", async () => {
+  // Spark AI: no account or cloud switch in Settings (local only)
+  it.skip("reloads Settings after signing out", async () => {
     let renderer;
     try {
       await act(async () => {

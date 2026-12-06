@@ -1,3 +1,5 @@
+import { FilePanel } from "@/components/FilePanel";
+import { TopActions } from "@/components/TopActions";
 import { Link } from "@tanstack/react-router";
 import { ChatIcon } from "@/components/ChatIcon";
 import { isWindowsPlatform } from "@/lib/platform";
@@ -87,6 +89,9 @@ export function SidebarLayout({
         </div>
         {children}
       </main>
+      {/* Spark AI: file panel and the top-right buttons (files, share) */}
+      {!title && <TopActions />}
+      <FilePanel />
     </div>
   );
 }

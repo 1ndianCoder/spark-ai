@@ -1,3 +1,4 @@
+import { MadeFileCard } from "@/components/MadeFileCard";
 import { ReviewsCard, PlacesCard } from "@/components/PlaceCards";
 import { Message as MessageType, ToolCall, File } from "@/gotypes";
 import Thinking from "./Thinking";
@@ -272,6 +273,12 @@ function ToolRoleContent({
     return (
       <BrowserToolResult toolResult={browserToolResult} content={content} />
     );
+  }
+  // Spark AI: a file the AI made, with a button to open it in the file panel
+  if (toolName === "make_file") {
+    const text = typeof rawToolResult === "string" ? rawToolResult : String(content ?? "");
+    const m = text.match(/Saved as (.+?\.[A-Za-z0-9]+)\./);
+    if (m) return <MadeFileCard path={m[1]} />;
   }
   // Spark AI: maps and reviews show as cards
   if (toolName === "place_reviews" || toolName === "find_places") {

@@ -14,6 +14,7 @@ import (
 	"net/http/httputil"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"runtime/debug"
@@ -332,6 +333,82 @@ func (s *Server) Handler() http.Handler {
 		}
 		return json.NewEncoder(w).Encode(map[string]int{"added": n})
 	}))
+	// Spark AI: the file viewer panel
+	mux.Handle("GET /api/v1/files", handle(func(w http.ResponseWriter, r *http.Request) error {
+		dir, entries, err := localtools.Browse(r.URL.Query().Get("dir"))
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		}
+		if entries == nil {
+			entries = []localtools.BrowseEntry{}
+		}
+		return json.NewEncoder(w).Encode(map[string]any{"dir": dir, "entries": entries, "aiFiles": localtools.OutDir(), "home": filepath.Dir(filepath.Dir(localtools.OutDir()))})
+	}))
+	mux.Handle("GET /api/v1/file/view", handle(func(w http.ResponseWriter, r *http.Request) error {
+		v, err := localtools.View(r.Context(), r.URL.Query().Get("path"))
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		}
+		return json.NewEncoder(w).Encode(v)
+	}))
+	// the file itself (PDFs and pictures), only for files the viewer may show
+	mux.Handle("GET /api/v1/file/raw", handle(func(w http.ResponseWriter, r *http.Request) error {
+		p, err := localtools.ViewPath(r.URL.Query().Get("path"))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return nil
+		}
+		// pictures and SVGs can't run anything; PDFs need the Mac's built-in PDF view
+		if !strings.EqualFold(filepath.Ext(p), ".pdf") {
+			w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'")
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		http.ServeFile(w, r, p)
+		return nil
+	}))
+	// share a chat: the app sends it as Markdown; saved as .md or .pdf in AI Files
+	mux.Handle("POST /api/v1/share", handle(func(w http.ResponseWriter, r *http.Request) error {
+		var req struct {
+			Name     string `json:"name"`
+			Markdown string `json:"markdown"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			return err
+		}
+		ext := strings.ToLower(filepath.Ext(req.Name))
+		if ext != ".md" && ext != ".pdf" {
+			w.WriteHeader(http.StatusBadRequest)
+			return json.NewEncoder(w).Encode(map[string]string{"error": "share as .md or .pdf"})
+		}
+		p, err := localtools.MakeFile(r.Context(), req.Name, req.Markdown)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		}
+		return json.NewEncoder(w).Encode(map[string]string{"path": p})
+	}))
+	mux.Handle("POST /api/v1/file/reveal", handle(func(w http.ResponseWriter, r *http.Request) error {
+		var req struct {
+			Path string `json:"path"`
+			Open bool   `json:"open"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			return err
+		}
+		p, err := localtools.ViewPath(req.Path)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		}
+		args := []string{"-R", p} // show in Finder
+		if req.Open {
+			args = []string{p} // open in its own app
+		}
+		return exec.Command("open", args...).Start()
+	}))
+
 	// Spark AI: folders shared with the + button
 	mux.Handle("GET /api/v1/folders", handle(func(w http.ResponseWriter, r *http.Request) error {
 		gs := localtools.Folders()
@@ -2145,6 +2222,9 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 	}
 	if p := localtools.Prompt(hasTool("search_files"), hasTool("look_at_window"), hasTool("run_code")); p != "" {
 		extra = p + "\n" + extra
+	}
+	if !regexp.MustCompile(`(?i)(-|:)cloud$`).MatchString(model) {
+		extra = localtools.FormatPrompt(hasTool("make_file")) + "\n" + extra
 	}
 	if hasTool("list_folder") {
 		if p := localtools.FolderPrompt(); p != "" {

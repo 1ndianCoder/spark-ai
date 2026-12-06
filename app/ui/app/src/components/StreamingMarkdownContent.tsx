@@ -10,6 +10,9 @@ import {
   defaultRemarkPlugins,
 } from "streamdown";
 import remarkCitationParser from "@/utils/remarkCitationParser";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
+import { sparkSchema } from "@/lib/markdownSchema";
 import CopyButton from "./CopyButton";
 import type { BundledLanguage } from "shiki";
 import { highlighter } from "@/lib/highlighter";
@@ -38,7 +41,7 @@ const extractText = (node: React.ReactNode): string => {
   return "";
 };
 
-const safeRehypePlugins = [defaultRehypePlugins.katex];
+const safeRehypePlugins = [rehypeRaw, [rehypeSanitize, sparkSchema], defaultRehypePlugins.katex] as any[];
 
 const CodeBlock = React.memo(
   ({ children }: React.HTMLAttributes<HTMLPreElement>) => {

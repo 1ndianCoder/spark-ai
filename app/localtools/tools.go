@@ -91,17 +91,7 @@ func FileTools(canWrite bool) []*Tool {
 			params: map[string]string{"path": "File path"},
 			fn:     func(ctx context.Context, a map[string]any) (string, error) { return Read(ctx, str(a, "path")) }},
 	}
-	if canWrite {
-		ts = append(ts, &Tool{name: "write_file", desc: "Create a NEW file in the user's Documents/AI Files folder (never replaces one). Only when the user asks you to make or save a file.",
-			params: map[string]string{"name": "File name with extension, e.g. 'notes.md'", "content": "The complete content"},
-			fn: func(ctx context.Context, a map[string]any) (string, error) {
-				p, err := Write(fmt.Sprint(a["name"]), fmt.Sprint(a["content"]))
-				if err != nil {
-					return "", err
-				}
-				return "Saved as " + p, nil
-			}})
-	}
+	_ = canWrite // Spark AI: saving files is make_file now (always available)
 	return ts
 }
 
@@ -166,7 +156,7 @@ func Prompt(files, windows, code bool) string {
 	if files {
 		s += "You can use the user's files on this computer. search_files, list_folder and read_file reach their whole home folder (read-only). " +
 			"When they ask about their files, documents, notes or homework, call search_files first with one or two keywords, read the best match, then answer from it. " +
-			"Only use paths a tool returned; never invent a path, a file name, a date or contents. write_file only creates new files in Documents/AI Files, and only when asked.\n"
+			"Only use paths a tool returned; never invent a path, a file name, a date or contents. \n"
 	}
 	if windows {
 		s += "You can see and use the user's open windows. list_windows shows them; look_at_window gives a screenshot and a numbered list of clickable things. " +
@@ -218,6 +208,8 @@ func Register[T any](r interface{ Register(T) }, cfg Config, message string, wra
 			r.Register(wrap(t))
 		}
 	}
+	// make_file: save a document, table, page or code as a real file (any time it's asked)
+	r.Register(wrap(MakeFileTool()))
 	// folders shared with the + button: always available (the user chose them)
 	for _, t := range FolderTools() {
 		r.Register(wrap(t))
@@ -284,4 +276,40 @@ func Abilities(message string, cloud, webSearch bool, skillCount int, alwaysSkil
 	}
 	b.WriteString("Don't call any tools to answer this question.")
 	return b.String()
+}
+
+// MakeFileTool: create a new file of almost any type in Documents/AI Files
+func MakeFileTool() *Tool {
+	return &Tool{name: "make_file",
+		desc: "Save something as a real file the user can open: notes, essays, reports, tables, web pages, code. Use it whenever the user asks you to make, create, save, export or download a file or document. " +
+			"The file type comes from the name's extension: " + MakeFileTypes + ". For docx, rtf and pdf write the content in Markdown (headings, bold, lists, tables) and it's formatted for you. Always saves a NEW file in Documents/AI Files.",
+		params: map[string]string{
+			"name":    "File name with extension, e.g. 'coco-care-guide.pdf', 'scores.csv', 'notes.md', 'game.html'",
+			"content": "The complete content (Markdown for md/docx/rtf/pdf; plain text, CSV, HTML or code for other types)",
+		},
+		fn: func(ctx context.Context, a map[string]any) (string, error) {
+			p, err := MakeFile(ctx, fmt.Sprint(a["name"]), fmt.Sprint(a["content"]))
+			if err != nil {
+				return "", err
+			}
+			return "Saved as " + p + ". Tell the user the file is in Documents › AI Files.", nil
+		}}
+}
+
+// FormatPrompt teaches the model what the chat can show, and how to save files
+func FormatPrompt(canMakeFiles bool) string {
+	s := `Formatting: the chat shows full Markdown. Use it when it helps: headings, **bold**, lists, numbered steps, tables, checklists ("- [ ] item"), code blocks with a language, quotes, $maths$, <kbd>Cmd</kbd> keys and <mark>highlights</mark>.
+For a dropdown (something the user clicks to open), write exactly this HTML, with blank lines around the inside:
+<details>
+<summary>Title shown on the dropdown</summary>
+
+Hidden content in normal Markdown.
+
+</details>
+Don't fake dropdowns with numbered lists; use <details>.
+`
+	if canMakeFiles {
+		s += "Files: when the user asks you to make, create, save or export a file or document, call make_file with a good file name and the full content (" + MakeFileTypes + "). Write documents in Markdown even for pdf or docx. After saving, say the file name and that it's in Documents › AI Files. Never pretend to have saved a file without calling make_file.\n"
+	}
+	return s
 }

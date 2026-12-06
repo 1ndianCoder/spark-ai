@@ -244,9 +244,35 @@ func pdfText(path: String, max: Int) {
     out(["text": String(text.prefix(max)), "pages": doc.pageCount])
 }
 
+// Spark AI: turn an HTML file into a nicely paged A4 PDF (for "make me a PDF of…")
+func htmlToPDF(_ src: String, _ dst: String) {
+    guard let data = FileManager.default.contents(atPath: src),
+          let text = NSAttributedString(html: data, options: [.characterEncoding: String.Encoding.utf8.rawValue], documentAttributes: nil) else {
+        FileHandle.standardError.write("can't read html\n".data(using: .utf8)!); exit(1)
+    }
+    let page = NSSize(width: 595, height: 842) // A4 in points
+    let margin: CGFloat = 54
+    let info = NSPrintInfo()
+    info.paperSize = page
+    info.topMargin = margin; info.bottomMargin = margin; info.leftMargin = margin; info.rightMargin = margin
+    info.horizontalPagination = .fit
+    info.verticalPagination = .automatic
+    info.jobDisposition = .save
+    info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = URL(fileURLWithPath: dst)
+    let view = NSTextView(frame: NSRect(x: 0, y: 0, width: page.width - margin * 2, height: 10))
+    view.textStorage?.setAttributedString(text)
+    view.isVerticallyResizable = true
+    view.sizeToFit()
+    let op = NSPrintOperation(view: view, printInfo: info)
+    op.showsPrintPanel = false
+    op.showsProgressPanel = false
+    exit(op.run() ? 0 : 1)
+}
+
 let args = CommandLine.arguments
 let n = args.count
 if n >= 2 && args[1] == "windows" { windows(); exit(0) }
+if n >= 4 && args[1] == "topdf" { _ = NSApplication.shared; htmlToPDF(args[2], args[3]) }
 if n >= 4 && args[1] == "activate", let pid = Int32(args[2]) { activate(pid: pid, title: args[3]); exit(0) }
 if n >= 4 && args[1] == "click", let x = Double(args[2]), let y = Double(args[3]) {
     click(x: x, y: y, right: n > 4 && args[4] == "right", count: n > 5 ? Int(args[5]) ?? 1 : 1); exit(0)

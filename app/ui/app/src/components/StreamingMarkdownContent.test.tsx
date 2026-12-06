@@ -33,14 +33,17 @@ describe("StreamingMarkdownContent", () => {
     streamdownMock.mockClear();
   });
 
-  it("does not enable raw HTML parsing", () => {
+  it("only allows raw HTML through the sanitizer (Spark AI: safe dropdowns)", () => {
     renderToStaticMarkup(
       <StreamingMarkdownContent content="<iframe></iframe>" />,
     );
 
     const props = streamdownMock.mock.calls[0][0];
-    expect(props.rehypePlugins).toEqual(["katex"]);
-    expect(props.rehypePlugins).not.toContain("raw");
+    const plugins = props.rehypePlugins as unknown[];
+    // raw HTML is parsed first, then sanitized straight after, then katex
+    expect(plugins).toHaveLength(3);
+    expect(Array.isArray(plugins[1])).toBe(true);
+    expect(plugins[2]).toBe("katex");
   });
 
   it("does not render markdown image src values", () => {

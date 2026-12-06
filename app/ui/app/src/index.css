@@ -164,3 +164,30 @@
 @media (prefers-reduced-motion: reduce) {
   .spark-icon-active, .spark-icon-active path, .spark-halo, .spark-twinkle, .spark-label { animation: none; }
 }
+
+/* Spark AI: Markdown dropdowns (<details>), keys and highlights in chat */
+.prose details {
+  margin: 0.75em 0; border: 1px solid rgba(127, 127, 127, 0.25); border-radius: 12px;
+  background: rgba(127, 127, 127, 0.06); overflow: hidden;
+}
+.prose details > summary {
+  cursor: pointer; list-style: none; padding: 0.6em 0.9em; font-weight: 600;
+  display: flex; align-items: center; gap: 0.5em; user-select: none;
+}
+.prose details > summary::-webkit-details-marker { display: none; }
+.prose details > summary::before {
+  content: ""; width: 0.45em; height: 0.45em; flex-shrink: 0; margin-right: 0.15em;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform 0.2s ease; opacity: 0.7;
+}
+.prose details[open] > summary::before { transform: rotate(45deg); }
+.prose details[open] > summary { border-bottom: 1px solid rgba(127, 127, 127, 0.2); }
+.prose details > :not(summary) { margin-left: 0.9em; margin-right: 0.9em; }
+.prose details[open] > :not(summary) { animation: spark-pop 0.25s ease both; }
+.prose kbd {
+  font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.85em; padding: 0.1em 0.45em;
+  border-radius: 6px; border: 1px solid rgba(127, 127, 127, 0.4); border-bottom-width: 2px;
+  background: rgba(127, 127, 127, 0.1);
+}
+.prose mark { background: rgba(250, 204, 21, 0.35); color: inherit; padding: 0 0.15em; border-radius: 3px; }
+.prose input[type="checkbox"] { accent-color: #a855f7; margin-right: 0.4em; }
