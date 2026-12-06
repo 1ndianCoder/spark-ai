@@ -167,7 +167,7 @@ export const ReviewsCard = React.memo(({ data }: { data: Reviews }) => {
 });
 
 // ---- the map ----------------------------------------------------------------------------
-// Dark map tiles (CARTO, OpenStreetMap data) with a numbered pin per place.
+// Dark map tiles (Esri's free basemap: no key, no account) with a numbered pin per place.
 const TILE = 256;
 const px = (lat: number, lon: number, z: number) => {
   const n = TILE * 2 ** z;
@@ -188,7 +188,7 @@ function PlacesMap({ centre, places, hover, setHover }: { centre: { lat: number;
   const H = 280;
   const pts = [centre, ...places.map((p) => ({ lat: p.lat!, lon: p.lon! }))];
   // the closest zoom that fits every pin with some room around it
-  let z = 17;
+  let z = 16; // the dark basemap goes up to zoom 16
   for (; z > 10; z--) {
     const ps = pts.map((p) => px(p.lat, p.lon, z));
     const w = Math.max(...ps.map((p) => p.x)) - Math.min(...ps.map((p) => p.x));
@@ -209,7 +209,7 @@ function PlacesMap({ centre, places, hover, setHover }: { centre: { lat: number;
         {tiles.map((t) => (
           <img
             key={`${t.x},${t.y}`}
-            src={`https://basemaps.cartocdn.com/dark_all/${z}/${t.x}/${t.y}@2x.png`}
+            src={`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${z}/${t.y}/${t.x}`}
             alt=""
             draggable={false}
             className="absolute select-none"
@@ -252,7 +252,7 @@ function PlacesMap({ centre, places, hover, setHover }: { centre: { lat: number;
           );
         })}
       </div>
-      <div className="absolute bottom-1 right-2 text-[9px] text-neutral-400">© OpenStreetMap · CARTO</div>
+      <div className="absolute bottom-1 right-2 text-[9px] text-neutral-400">© Esri, OpenStreetMap</div>
     </div>
   );
 }
