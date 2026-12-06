@@ -11,6 +11,7 @@
 
 import AppKit
 import Carbon.HIToolbox
+import ScreenCaptureKit
 import SwiftUI
 import Vision
 
@@ -25,7 +26,38 @@ final class Snapshot {
     var texts: [ScreenText] = []
     init(_ image: CGImage) { self.image = image }
 
+    // Take the picture with ScreenCaptureKit (Lens's own permission), hiding Lens itself.
+    // Falls back to the screencapture command if that fails.
     static func take() -> Snapshot? {
+        if let img = captureWithSCK() { return Snapshot(img) }
+        return takeWithCommand()
+    }
+
+    static func captureWithSCK() -> CGImage? {
+        let done = DispatchSemaphore(value: 0)
+        var result: CGImage?
+        let scale = NSScreen.main?.backingScaleFactor ?? 2
+        SCShareableContent.getExcludingDesktopWindows(false, onScreenWindowsOnly: true) { content, _ in
+            guard let content,
+                  let display = content.displays.first(where: { $0.displayID == CGMainDisplayID() }) ?? content.displays.first else {
+                done.signal(); return
+            }
+            let me = content.applications.filter { $0.processID == getpid() }
+            let filter = SCContentFilter(display: display, excludingApplications: me, exceptingWindows: [])
+            let cfg = SCStreamConfiguration()
+            cfg.width = Int(CGFloat(display.width) * scale)
+            cfg.height = Int(CGFloat(display.height) * scale)
+            cfg.showsCursor = false
+            SCScreenshotManager.captureImage(contentFilter: filter, configuration: cfg) { img, _ in
+                result = img
+                done.signal()
+            }
+        }
+        _ = done.wait(timeout: .now() + 5)
+        return result
+    }
+
+    static func takeWithCommand() -> Snapshot? {
         let path = NSTemporaryDirectory() + "spark-lens-\(UUID().uuidString).png"
         defer { try? FileManager.default.removeItem(atPath: path) }
         let p = Process()
