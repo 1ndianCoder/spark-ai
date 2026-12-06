@@ -38,6 +38,21 @@ final class Snapshot {
         return Snapshot(img)
     }
 
+    // true when macOS gave us an empty picture (no real Screen Recording permission)
+    var isBlank: Bool {
+        let w = 32, h = 20
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let px = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return false }
+        var lo = 255, hi = 0
+        for i in stride(from: 0, to: w * h * 4, by: 4) {
+            let v = (Int(px[i]) + Int(px[i + 1]) + Int(px[i + 2])) / 3
+            lo = min(lo, v); hi = max(hi, v)
+        }
+        return hi - lo < 6 // one flat colour everywhere: not a real screen
+    }
+
     // read the words on screen (and where they are), so the answer's button can be ringed
     func readText() {
         let req = VNRecognizeTextRequest()
@@ -383,6 +398,18 @@ final class App: NSObject, NSApplicationDelegate {
         }
         previous = NSWorkspace.shared.frontmostApplication
         guard let snap = Snapshot.take(), let screen = NSScreen.main else { return }
+        if snap.isBlank {
+            let a = NSAlert()
+            a.messageText = "Spark Lens got a blank picture"
+            a.informativeText = "macOS isn't really letting Spark Lens see the screen yet (the switch may belong to an older copy).\n\nIn System Settings → Privacy & Security → Screen & System Audio Recording: select Spark Lens, click the – button to remove it, then press ⌘⌥⌃Space again and allow it when asked."
+            a.addButton(withTitle: "Open Settings")
+            a.addButton(withTitle: "Not now")
+            NSApp.activate(ignoringOtherApps: true)
+            if a.runModal() == .alertFirstButtonReturn {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+            }
+            return
+        }
         lens.snap = snap
         lens.lines = []
         lens.ring = nil
