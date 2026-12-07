@@ -351,6 +351,29 @@ func (s *Server) Handler() http.Handler {
 		}
 		return json.NewEncoder(w).Encode(map[string]int{"added": n})
 	}))
+	// Spark AI: thumbs up / down on answers (saved on this Mac only)
+	mux.Handle("POST /api/v1/rate", handle(func(w http.ResponseWriter, r *http.Request) error {
+		var req struct {
+			Prompt string `json:"prompt"`
+			Answer string `json:"answer"`
+			Good   *bool  `json:"good"` // null removes the rating
+			Model  string `json:"model"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			return err
+		}
+		var err error
+		if req.Good == nil {
+			err = localtools.Unrate(req.Prompt, req.Answer)
+		} else {
+			err = localtools.Rate(localtools.Rating{Prompt: req.Prompt, Answer: req.Answer, Good: *req.Good, Model: req.Model})
+		}
+		if err != nil {
+			return err
+		}
+		g, b := localtools.RatingCounts()
+		return json.NewEncoder(w).Encode(map[string]int{"liked": g, "disliked": b})
+	}))
 	// Spark AI: approval cards (Allow / Deny) for things that change something
 	mux.Handle("GET /api/v1/approvals", handle(func(w http.ResponseWriter, r *http.Request) error {
 		return json.NewEncoder(w).Encode(localtools.Pending())
@@ -1222,7 +1245,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	// Spark AI: Council mode: Spark and Forge brainstorm, rate, and improve an answer together
-	if req.Council != nil && *req.Council && !hasAttachments && len(chat.Messages) > 0 && chat.Messages[len(chat.Messages)-1].Role == "user" {
+	if req.Council != nil && *req.Council && !(req.WebSearch != nil && *req.WebSearch) && !hasAttachments && len(chat.Messages) > 0 && councilWorthIt(userMessageText(chat.Messages[len(chat.Messages)-1:])) && len(chat.Messages) > 0 && chat.Messages[len(chat.Messages)-1].Role == "user" {
 		if err := s.runCouncil(ctx, w, flusher, c, chat, req.Model, think); err != nil {
 			s.log().Error("council error", "error", err)
 			json.NewEncoder(w).Encode(s.getError(err))
@@ -2341,6 +2364,12 @@ func sparkExtra(lastUser, model string, hasTool func(string) bool) string {
 	// Ollama Custom: explain the file and window tools when they're offered
 	if p := localtools.Prompt(hasTool("search_files"), hasTool("look_at_window"), hasTool("run_code")); p != "" {
 		extra = p + "\n" + extra
+	}
+	// answers the user liked or disliked before (local models only: ratings stay on this Mac)
+	if !regexp.MustCompile(`(?i)(-|:)cloud$`).MatchString(model) {
+		if p := localtools.RatingsPrompt(lastUser); p != "" {
+			extra = p + "\n" + extra
+		}
 	}
 	if !regexp.MustCompile(`(?i)(-|:)cloud$`).MatchString(model) {
 		extra = localtools.FormatPrompt(hasTool("make_file")) + "\n" + extra

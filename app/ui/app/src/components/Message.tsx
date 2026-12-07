@@ -6,6 +6,7 @@ import StreamingMarkdownContent from "./StreamingMarkdownContent";
 import { ImageThumbnail } from "./ImageThumbnail";
 import { isImageFile } from "@/utils/imageUtils";
 import CopyButton from "./CopyButton";
+import RateButtons from "./RateButtons";
 import React, { useState, useMemo, useRef } from "react";
 
 const Message = React.memo(
@@ -17,7 +18,9 @@ const Message = React.memo(
     isFaded,
     browserToolResult,
     lastToolQuery,
+    prompt,
   }: {
+    prompt?: string;
     message: MessageType;
     onEditMessage?: (content: string, index: number) => void;
     messageIndex?: number;
@@ -44,6 +47,7 @@ const Message = React.memo(
           isFaded={isFaded}
           browserToolResult={browserToolResult}
           lastToolQuery={lastToolQuery}
+          prompt={prompt}
         />
       );
     }
@@ -55,6 +59,7 @@ const Message = React.memo(
       prevProps.messageIndex === nextProps.messageIndex &&
       prevProps.isStreaming === nextProps.isStreaming &&
       prevProps.isFaded === nextProps.isFaded &&
+      prevProps.prompt === nextProps.prompt &&
       prevProps.browserToolResult === nextProps.browserToolResult
     );
   },
@@ -909,7 +914,9 @@ function OtherRoleMessage({
   isFaded,
   browserToolResult,
   lastToolQuery,
+  prompt,
 }: {
+  prompt?: string;
   message: MessageType;
   previousMessage?: MessageType;
   isStreaming: boolean;
@@ -1002,7 +1009,7 @@ function OtherRoleMessage({
         message.content.trim() &&
         (!message.tool_calls || message.tool_calls.length === 0) &&
         !message.tool_call && (
-          <div className="-ml-1">
+          <div className="-ml-1 flex items-center gap-0.5">
             <CopyButton
               content={message.content || ""}
               copyRef={messageRef as React.RefObject<HTMLElement>}
@@ -1012,6 +1019,9 @@ function OtherRoleMessage({
               className="copy-button z-10 text-neutral-500 dark:text-neutral-400"
               title="Copy"
             />
+            {prompt && (
+              <RateButtons prompt={prompt} answer={message.content || ""} model={message.model} />
+            )}
           </div>
         )}
     </div>

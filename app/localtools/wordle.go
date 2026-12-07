@@ -65,7 +65,7 @@ var (
 )
 
 var (
-	startWordle = regexp.MustCompile(`(?i)\b(play|start|new|another|lets?|let's)\b[^.?!]{0,20}\bwordle\b|^\s*wordle\s*[!.?]*\s*$`)
+	startWordle = regexp.MustCompile(`(?i)\b(play|start|new|another|lets?|let's|how about|what about|can we|could we|wanna|want to|i want|do|try|game of|round of)\b[^.?!]{0,20}\bwordle\b|^\s*wordle\s*[!.?]*\s*$`)
 	giveUp      = regexp.MustCompile(`(?i)\b(give up|i give up|reveal|tell me the word|what was the word|quit|stop)\b`)
 	guessRe     = regexp.MustCompile(`^\s*([a-zA-Z]{5})\s*[!.?]*\s*$`)
 )

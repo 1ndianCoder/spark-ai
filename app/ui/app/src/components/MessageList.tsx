@@ -102,6 +102,11 @@ export default function MessageList({
               }
               browserToolResult={browserToolResult}
               lastToolQuery={lastToolQuery}
+              prompt={
+                message.role === "assistant"
+                  ? messages.slice(0, idx).reverse().find((m) => m.role === "user")?.content
+                  : undefined
+              }
             />
           </div>
         );

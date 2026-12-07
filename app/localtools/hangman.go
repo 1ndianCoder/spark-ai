@@ -26,7 +26,7 @@ type hangmanGame struct {
 var hangmanGames = map[string]*hangmanGame{}
 
 var (
-	startHangman = regexp.MustCompile(`(?i)\b(play|start|new|another|lets?|let's)\b[^.?!]{0,20}\bhang ?man\b|^\s*hang ?man\s*[!.?]*\s*$`)
+	startHangman = regexp.MustCompile(`(?i)\b(play|start|new|another|lets?|let's|how about|what about|can we|could we|wanna|want to|i want|do|try|game of|round of)\b[^.?!]{0,20}\bhang ?man\b|^\s*hang ?man\s*[!.?]*\s*$`)
 	letterRe     = regexp.MustCompile(`^\s*([a-zA-Z])\s*[!.?]*\s*$`)
 	wordGuessRe  = regexp.MustCompile(`^\s*(?:is it\s+)?([a-zA-Z]{2,15})\s*[!.?]*\s*$`)
 )

@@ -84,7 +84,7 @@ func (s *Server) runCouncil(ctx context.Context, w io.Writer, flusher http.Flush
 
 	// 1. Both agents come up with an idea at the same time.
 	ideas, err := r.both(func(a councilAgent, tok func(string)) (string, error) {
-		return r.ask(a.persona+" Answer with ONE idea only: a short title on the first line, then at most 3 sentences. No preamble.",
+		return r.ask(a.persona+" Answer the user's actual message, using only what they asked about (don't bring up memories or topics they didn't mention). Give ONE answer or idea: a short title on the first line, then at most 3 sentences. No preamble.",
 			r.prompt, a.temp, 160, nil, true, tok)
 	}, func(a councilAgent) string { return "**" + a.name + "'s idea**\n" })
 	if err != nil {
@@ -264,4 +264,16 @@ func parseCouncilScores(text string) (int, int, string) {
 	}
 	nums = append(nums, 5, 5)
 	return nums[0], nums[1], ""
+}
+
+// councilSmallTalk: greetings, thanks and quick replies that don't need two agents debating
+var councilSmallTalk = regexp.MustCompile(`(?i)^\s*(hi+|hey+|hello+|yo|sup|hiya|g'?day|good (morning|afternoon|evening|night)|thanks?|thank you|thx|ty|ok(ay)?|k|cool|nice|great|yes|yeah|yep|no|nope|bye|cya|lol|haha+|how are (you|u)|what'?s up|wassup)( (there|spark|mate|bro|again|so much|you|u))?\s*[!.?]*\s*$`)
+
+// councilWorthIt says whether a message is a real request for Council mode; small talk gets a normal reply
+func councilWorthIt(msg string) bool {
+	msg = strings.TrimSpace(skills.StripCommands(msg))
+	if msg == "" || councilSmallTalk.MatchString(msg) {
+		return false
+	}
+	return len(strings.Fields(msg)) >= 3
 }
