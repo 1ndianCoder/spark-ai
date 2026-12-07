@@ -357,7 +357,7 @@ func (s *Server) Handler() http.Handler {
 		if entries == nil {
 			entries = []localtools.BrowseEntry{}
 		}
-		return json.NewEncoder(w).Encode(map[string]any{"dir": dir, "entries": entries, "aiFiles": localtools.OutDir(), "home": filepath.Dir(filepath.Dir(localtools.OutDir()))})
+		return json.NewEncoder(w).Encode(map[string]any{"dir": dir, "entries": entries, "aiFiles": localtools.OutDir(), "home": func() string { h, _ := os.UserHomeDir(); return h }()})
 	}))
 	mux.Handle("GET /api/v1/file/view", handle(func(w http.ResponseWriter, r *http.Request) error {
 		v, err := localtools.View(r.Context(), r.URL.Query().Get("path"))

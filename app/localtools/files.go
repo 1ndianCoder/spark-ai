@@ -38,7 +38,15 @@ func home() string {
 }
 
 // OutDir is where new files go.
-func OutDir() string { return filepath.Join(home(), "Documents", "AI Files") }
+// OutDir is Documents/Coding/AI Files when that exists (where it was moved), otherwise
+// Documents/AI Files.
+func OutDir() string {
+	moved := filepath.Join(home(), "Documents", "Coding", "AI Files")
+	if st, err := os.Stat(moved); err == nil && st.IsDir() {
+		return moved
+	}
+	return filepath.Join(home(), "Documents", "AI Files")
+}
 
 func tilde(p string) string {
 	if strings.HasPrefix(p, home()) {
