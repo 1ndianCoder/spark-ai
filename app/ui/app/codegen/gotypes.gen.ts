@@ -514,6 +514,7 @@ export class ChatRequest {
     attachments?: Attachment[];
     web_search?: boolean;
     file_tools?: boolean;
+    council?: boolean;
     forceUpdate?: boolean;
     think?: any;
 
@@ -525,6 +526,7 @@ export class ChatRequest {
         this.attachments = this.convertValues(source["attachments"], Attachment);
         this.web_search = source["web_search"];
         this.file_tools = source["file_tools"];
+        this.council = source["council"];
         this.forceUpdate = source["forceUpdate"];
         this.think = source["think"];
     }

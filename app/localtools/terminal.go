@@ -43,7 +43,24 @@ var neverAllowed = []struct {
 }
 
 // commands that only look at things run without asking
-var readOnly = regexp.MustCompile(`^\s*(ls|pwd|cat|head|tail|wc|file|stat|du|df|which|whoami|date|cal|echo|printf|tree|find|grep|rg|sort|uniq|diff|env|printenv|uname|sw_vers|uptime|ps|top -l 1|lsof -i|node -v|node --version|npm -v|npm ls|npm view|npm outdated|python3? --version|pip3? (list|show)|go version|git (status|log|diff|branch|remote -v|show|config --get|rev-parse|ls-files|tag)|gh (repo (list|view)|pr (list|view|status|checks)|issue (list|view)|auth status|api user|release (list|view)|run (list|view))|brew (list|search|info|outdated|--version|doctor)|mdfind|open -R)\b[^;&|<>` + "`" + `$]*$`)
+var readOnly = regexp.MustCompile(`^\s*(ls|pwd|cat|head|tail|wc|file|stat|du|df|which|whoami|date|cal|echo|printf|tree|find|grep|rg|sort|uniq|diff|printenv|uname|sw_vers|uptime|ps|top -l 1|lsof -i|node -v|node --version|npm -v|npm ls|npm view|npm outdated|python3? --version|pip3? (list|show)|go version|git (status|log|diff|remote -v|show|config --get|rev-parse|ls-files)|gh (repo (list|view)|pr (list|view|status|checks)|issue (list|view)|auth status|release (list|view)|run (list|view))|brew (list|search|info|outdated|--version|doctor)|mdfind|open -R)\b[^;&|<>` + "`" + `$]*$`)
+
+// git branch / git tag / gh api user only count as looking when they just list
+var readOnlyListing = regexp.MustCompile(`^\s*(git (branch|tag)(\s+(-a|-r|-v|-vv|-l|--list|--all|--show-current|--merged|--no-merged))*|gh api user)\s*$`)
+
+// options that make an otherwise-looking command delete, run or write things
+var changingArgs = regexp.MustCompile(`(^|\s)(-delete|-exec|-execdir|-ok|-okdir|-fprint0?|-fprintf|-fls|-o|--output)(\s|=|$)`)
+
+// isReadOnly: one line, a looking-only command, and none of the options that change things
+func isReadOnly(cmd string) bool {
+	if strings.ContainsAny(cmd, "\n\r") {
+		return false
+	}
+	if readOnlyListing.MatchString(cmd) {
+		return true
+	}
+	return readOnly.MatchString(cmd) && !changingArgs.MatchString(cmd)
+}
 
 func checkCommand(cmd string) error {
 	for _, n := range neverAllowed {
@@ -139,7 +156,7 @@ func RunCommand(ctx context.Context, cmd, folder string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !readOnly.MatchString(cmd) && !Ask(ctx, "command", describe(cmd), cmd, tilde(dir)) {
+	if !isReadOnly(cmd) && !Ask(ctx, "command", describe(cmd), cmd, tilde(dir)) {
 		return "The user said no, so the command was not run. Ask them what they'd like instead.", nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -188,6 +205,12 @@ func (p *process) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 
+func (p *process) running() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.Running
+}
+
 func (p *process) output() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -231,7 +254,7 @@ func StartProcess(ctx context.Context, cmd, folder string) (string, error) {
 	}()
 	time.Sleep(4 * time.Second) // give it a moment to print its address
 	state := "running"
-	if !p.Running {
+	if !p.running() {
 		state = "already stopped"
 	}
 	url := regexp.MustCompile(`https?://(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?[^\s]*`).FindString(p.output())
@@ -249,7 +272,7 @@ func ProcessOutput(id string) (string, error) {
 		return "", fmt.Errorf("no process %s. Running ones: %s", id, listProcs())
 	}
 	state := "running"
-	if !p.Running {
+	if !p.running() {
 		state = "stopped"
 	}
 	return fmt.Sprintf("Process %s (%s): %s\n%s", p.ID, state, p.Command, p.output()), nil
@@ -263,7 +286,7 @@ func StopProcess(id string) (string, error) {
 	if p == nil {
 		return "", fmt.Errorf("no process %s", id)
 	}
-	if p.Running && p.cmd != nil && p.cmd.Process != nil {
+	if p.running() && p.cmd != nil && p.cmd.Process != nil {
 		syscall.Kill(-p.cmd.Process.Pid, syscall.SIGTERM)
 	}
 	return "Stopped " + p.Command, nil
@@ -275,7 +298,7 @@ func listProcs() string {
 	var l []string
 	for _, p := range procs {
 		st := "running"
-		if !p.Running {
+		if !p.running() {
 			st = "stopped"
 		}
 		l = append(l, fmt.Sprintf("%s: %s (%s, in %s)", p.ID, p.Command, st, p.Folder))
@@ -291,7 +314,7 @@ func StopAllProcesses() {
 	procsMu.Lock()
 	defer procsMu.Unlock()
 	for _, p := range procs {
-		if p.Running && p.cmd != nil && p.cmd.Process != nil {
+		if p.running() && p.cmd != nil && p.cmd.Process != nil {
 			syscall.Kill(-p.cmd.Process.Pid, syscall.SIGTERM)
 		}
 	}

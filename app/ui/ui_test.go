@@ -197,6 +197,7 @@ func TestGetIntegrationStatuses(t *testing.T) {
 }
 
 func TestHandlePostApiCloudSetting(t *testing.T) {
+	t.Skip("Spark AI is local-only: cloud can never be enabled")
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
 	t.Setenv("USERPROFILE", tmpHome) // os.UserHomeDir uses USERPROFILE on Windows.

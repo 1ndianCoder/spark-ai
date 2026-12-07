@@ -124,6 +124,7 @@ type ChatRequest struct {
 	Attachments []Attachment `json:"attachments,omitempty"`
 	WebSearch   *bool        `json:"web_search,omitempty"`
 	FileTools   *bool        `json:"file_tools,omitempty"`
+	Council     *bool        `json:"council,omitempty"` // Spark AI: Council mode
 	ForceUpdate bool         `json:"forceUpdate,omitempty"`
 	Think       any          `json:"think,omitempty"`
 }

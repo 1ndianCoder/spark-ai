@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -199,8 +200,25 @@ type errHandlerFunc func(http.ResponseWriter, *http.Request) error
 
 var startLearning sync.Once
 
-// Ollama Custom: which models can look at pictures (filled in as chats run)
-var canSee = map[string]bool{}
+// Ollama Custom: which models can look at pictures (filled in as chats run; chats run at
+// the same time, so it's behind a lock)
+var (
+	canSeeMu sync.RWMutex
+	canSee   = map[string]bool{}
+)
+
+func setCanSee(model string, see bool) {
+	canSeeMu.Lock()
+	canSee[model] = see
+	canSeeMu.Unlock()
+}
+
+func modelCanSee(model string) (see, known bool) {
+	canSeeMu.RLock()
+	defer canSeeMu.RUnlock()
+	see, known = canSee[model]
+	return
+}
 
 func (s *Server) Handler() http.Handler {
 	// Ollama Custom: learn about the user while the Mac is idle
@@ -1198,6 +1216,27 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
+	// "remember that…" / "forget that…" (local models only: memories stay on this Mac)
+	if len(chat.Messages) > 0 && !regexp.MustCompile(`(?i)(-|:)cloud$`).MatchString(req.Model) {
+		memory.Handle(userMessageText(chat.Messages[len(chat.Messages)-1:]))
+	}
+
+	// Spark AI: Council mode: Spark and Forge brainstorm, rate, and improve an answer together
+	if req.Council != nil && *req.Council && !hasAttachments && len(chat.Messages) > 0 && chat.Messages[len(chat.Messages)-1].Role == "user" {
+		if err := s.runCouncil(ctx, w, flusher, c, chat, req.Model, think); err != nil {
+			s.log().Error("council error", "error", err)
+			json.NewEncoder(w).Encode(s.getError(err))
+		} else {
+			json.NewEncoder(w).Encode(responses.ChatEvent{EventName: "done"})
+		}
+		flusher.Flush()
+		if time.Since(chatStarted) > 30*time.Second {
+			localtools.Notify("Spark AI is done", cmp.Or(chat.Title, "Your chat"))
+		}
+		chat.Messages[len(chat.Messages)-1].Stream = false
+		return s.Store.SetChat(*chat)
+	}
+
 	// Check if agent or tools mode is enabled
 	// Note: Skip agent/tools mode if user has attachments, as the agent doesn't handle file attachments properly
 	registry := tools.NewRegistry()
@@ -1205,12 +1244,8 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 	ctx = tools.WithAllowedDirectURLs(ctx, userMessageText(chat.Messages))
 
 	// Ollama Custom: "what can you do?" is answered from a list, with no tools to wander off with
-	canSee[req.Model] = slices.Contains(details.Capabilities, model.CapabilityVision)
+	setCanSee(req.Model, slices.Contains(details.Capabilities, model.CapabilityVision))
 	askingAbilities := len(chat.Messages) > 0 && localtools.AskingAbilities(userMessageText(chat.Messages[len(chat.Messages)-1:]))
-	// "remember that…" / "forget that…" (local models only: memories stay on this Mac)
-	if len(chat.Messages) > 0 && !regexp.MustCompile(`(?i)(-|:)cloud$`).MatchString(req.Model) {
-		memory.Handle(userMessageText(chat.Messages[len(chat.Messages)-1:]))
-	}
 
 	// picking a skill with "/name" means "follow this skill", not "go and search the web"
 	pickedSkill := len(chat.Messages) > 0 && skills.HasCommand(userMessageText(chat.Messages[len(chat.Messages)-1:]))
@@ -2173,7 +2208,7 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 		if m.Role == "user" && len(m.Attachments) > 0 {
 			for _, a := range m.Attachments {
 				if isImageAttachment(a.Filename) {
-					if see, known := canSee[model]; !known || see { // models that can't see get only the text
+					if see, known := modelCanSee(model); !known || see { // models that can't see get only the text
 						images = append(images, api.ImageData(a.Data))
 					}
 					// Ollama Custom: the writing in the picture, for models that can't see images
@@ -2234,8 +2269,6 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 			break
 		}
 	}
-	extra := skills.Prompt(skills.Match(lastUser))
-	// Ollama Custom: explain the file and window tools when they're offered
 	hasTool := func(name string) bool {
 		for _, t := range availableTools {
 			if getStringFromMap(t, "name", "") == name {
@@ -2244,6 +2277,68 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 		}
 		return false
 	}
+	extra := sparkExtra(lastUser, model, hasTool)
+	// only the newest window screenshot goes to the model (older ones would slow it down)
+	lastShot := -1
+	for i, m := range msgs {
+		if m.Role == "tool" {
+			if _, ok := localtools.Screenshot(m.Content); ok {
+				lastShot = i
+			}
+		}
+	}
+	if lastShot >= 0 {
+		img, _ := localtools.Screenshot(msgs[lastShot].Content)
+		msgs[lastShot].Images = []api.ImageData{api.ImageData(img)}
+	}
+	// "/sheet-music make me…" reaches the model as "make me…" (the skill is attached above)
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Role == "user" {
+			msgs[i].Content = skills.StripCommands(msgs[i].Content)
+			break
+		}
+	}
+	if extra != "" {
+		msgs = append([]api.Message{{Role: "system", Content: extra}}, msgs...)
+	}
+
+	var thinkValue *api.ThinkValue
+	if think != nil {
+		// Only set Think if it's actually requesting thinking
+		if boolValue, ok := think.(bool); ok {
+			if boolValue {
+				thinkValue = &api.ThinkValue{Value: boolValue}
+			}
+		} else if stringValue, ok := think.(string); ok {
+			if stringValue != "" && stringValue != "none" {
+				thinkValue = &api.ThinkValue{Value: stringValue}
+			}
+		}
+	}
+
+	req := &api.ChatRequest{
+		Model:    model,
+		Messages: msgs,
+		Stream:   ptr(true),
+		Think:    thinkValue,
+	}
+
+	if len(availableTools) > 0 {
+		tools := make(api.Tools, len(availableTools))
+		for i, toolSchema := range availableTools {
+			tools[i] = convertToOllamaTool(toolSchema)
+		}
+		req.Tools = tools
+	}
+
+	return req, nil
+}
+
+// sparkExtra: Spark AI's extra system text for a message: matching skills, tool notes,
+// exact maths, "what can you do?", memories and the timetable. Council mode uses it too.
+func sparkExtra(lastUser, model string, hasTool func(string) bool) string {
+	extra := skills.Prompt(skills.Match(lastUser))
+	// Ollama Custom: explain the file and window tools when they're offered
 	if p := localtools.Prompt(hasTool("search_files"), hasTool("look_at_window"), hasTool("run_code")); p != "" {
 		extra = p + "\n" + extra
 	}
@@ -2288,61 +2383,8 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 			extra = tt + "\n\n" + extra
 		}
 	}
-	// only the newest window screenshot goes to the model (older ones would slow it down)
-	lastShot := -1
-	for i, m := range msgs {
-		if m.Role == "tool" {
-			if _, ok := localtools.Screenshot(m.Content); ok {
-				lastShot = i
-			}
-		}
-	}
-	if lastShot >= 0 {
-		img, _ := localtools.Screenshot(msgs[lastShot].Content)
-		msgs[lastShot].Images = []api.ImageData{api.ImageData(img)}
-	}
 	if regexp.MustCompile(`(?i)\b(what|which|list|show|my)\b[^?.!]{0,30}\bskills\b`).MatchString(lastUser) {
 		extra += "\n" + skills.Index()
 	}
-	// "/sheet-music make me…" reaches the model as "make me…" (the skill is attached above)
-	for i := len(msgs) - 1; i >= 0; i-- {
-		if msgs[i].Role == "user" {
-			msgs[i].Content = skills.StripCommands(msgs[i].Content)
-			break
-		}
-	}
-	if extra != "" {
-		msgs = append([]api.Message{{Role: "system", Content: extra}}, msgs...)
-	}
-
-	var thinkValue *api.ThinkValue
-	if think != nil {
-		// Only set Think if it's actually requesting thinking
-		if boolValue, ok := think.(bool); ok {
-			if boolValue {
-				thinkValue = &api.ThinkValue{Value: boolValue}
-			}
-		} else if stringValue, ok := think.(string); ok {
-			if stringValue != "" && stringValue != "none" {
-				thinkValue = &api.ThinkValue{Value: stringValue}
-			}
-		}
-	}
-
-	req := &api.ChatRequest{
-		Model:    model,
-		Messages: msgs,
-		Stream:   ptr(true),
-		Think:    thinkValue,
-	}
-
-	if len(availableTools) > 0 {
-		tools := make(api.Tools, len(availableTools))
-		for i, toolSchema := range availableTools {
-			tools[i] = convertToOllamaTool(toolSchema)
-		}
-		req.Tools = tools
-	}
-
-	return req, nil
+	return extra
 }

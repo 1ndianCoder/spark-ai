@@ -4,13 +4,21 @@ package localtools
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
+)
+
+// the text read from each picture, so a chat's pictures are read once, not on every message
+var (
+	ocrMu    sync.Mutex
+	ocrCache = map[[32]byte]string{}
 )
 
 // ImageText reads the writing in an image with the Mac's own text recognition (Live Text),
@@ -20,6 +28,24 @@ func ImageText(data []byte) string {
 	if len(data) == 0 {
 		return ""
 	}
+	key := sha256.Sum256(data)
+	ocrMu.Lock()
+	t, ok := ocrCache[key]
+	ocrMu.Unlock()
+	if ok {
+		return t
+	}
+	t = readImageText(data)
+	ocrMu.Lock()
+	if len(ocrCache) >= 200 { // keep it small: start again when it fills up
+		clear(ocrCache)
+	}
+	ocrCache[key] = t
+	ocrMu.Unlock()
+	return t
+}
+
+func readImageText(data []byte) string {
 	f, err := os.CreateTemp("", "ollama-ocr-*.img")
 	if err != nil {
 		return ""

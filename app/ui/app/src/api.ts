@@ -1,3 +1,4 @@
+import { councilEnabled } from "@/lib/council";
 import {
   ChatResponse,
   ChatsResponse,
@@ -377,6 +378,8 @@ export async function* sendMessage(
         // Always send web_search as a boolean value (default to false)
         web_search: webSearch ?? false,
         file_tools: fileTools ?? false,
+        // Spark AI: Council mode (Spark and Forge work on the answer together)
+        ...(councilEnabled() ? { council: true } : {}),
         ...(forceUpdate !== undefined ? { forceUpdate } : {}),
         ...(shouldSendThink ? { think } : {}),
       }),

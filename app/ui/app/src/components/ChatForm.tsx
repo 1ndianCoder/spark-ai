@@ -3,6 +3,8 @@ import Logo from "@/components/Logo";
 import SkillMenu, { useSkills, slashQuery, filterSkills, type SkillItem } from "@/components/SkillMenu";
 import { ModelPicker } from "@/components/ModelPicker";
 import { WebSearchButton } from "@/components/WebSearchButton";
+import { CouncilButton } from "@/components/CouncilButton";
+import { useCouncil } from "@/lib/council";
 import { ImageThumbnail } from "@/components/ImageThumbnail";
 import { isImageFile } from "@/utils/imageUtils";
 import {
@@ -156,6 +158,7 @@ function ChatForm({
     setSettings,
   } = useSettings();
   const { cloudDisabled } = useCloudStatus();
+  const [councilOn, setCouncilOn] = useCouncil();
 
   const supportsWebSearch = useHasToolsCapability(selectedModel?.model);
   // Use per-chat thinking level instead of global
@@ -973,6 +976,11 @@ function ChatForm({
                     }
                     setSettings({ WebSearchEnabled: enable });
                   }}
+                />
+                <CouncilButton
+                  isActive={councilOn}
+                  paused={message.attachments.length > 0}
+                  onToggle={() => setCouncilOn(!councilOn)}
                 />
               </div>
             </div>

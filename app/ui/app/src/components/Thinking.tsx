@@ -1,6 +1,7 @@
 import { SparkIcon } from "@/components/SparkSpinner";
 import { useEffect, useState, useRef } from "react";
 import StreamingMarkdownContent from "./StreamingMarkdownContent";
+import { isCouncilThinking } from "@/lib/council";
 
 export default function Thinking({
   thinking,
@@ -20,6 +21,7 @@ export default function Thinking({
 
   const activelyThinking = startTime && !endTime;
   const finishedThinking = startTime && endTime;
+  const council = isCouncilThinking(thinking); // Spark AI: Council mode
 
   // Auto-collapse when thinking is done (only if user hasn't manually interacted)
   useEffect(() => {
@@ -129,16 +131,22 @@ export default function Thinking({
 
         <h3 className="ml-6 select-text">
           {activelyThinking
-            ? "Thinking..."
+            ? council
+              ? "Council is working..."
+              : "Thinking..."
             : finishedThinking
               ? (() => {
                   const thinkingTime =
                     (endTime.getTime() - startTime.getTime()) / 1000;
+                  if (council)
+                    return `Council decided in ${thinkingTime.toFixed(1)} seconds`;
                   return thinkingTime < 2
                     ? "Thought for a moment"
                     : `Thought for ${thinkingTime.toFixed(1)} seconds`;
                 })()
-              : "Thinking..."}
+              : council
+                ? "Council is working..."
+                : "Thinking..."}
         </h3>
       </div>
       <div

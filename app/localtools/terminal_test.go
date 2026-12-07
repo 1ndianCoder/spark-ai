@@ -38,6 +38,24 @@ func TestReadOnlyRunsWithoutAsking(t *testing.T) {
 	}
 }
 
+func TestReadOnlyLoopholes(t *testing.T) {
+	for _, c := range []string{
+		"env rm -rf ~/Documents", "ls\nrm -rf ~/x", "ls\rrm x",
+		"find ~/Documents -delete", "find . -exec rm {} +", "find . -execdir rm {} ;", "find . -ok rm {} +", "find . -fprint /tmp/x",
+		"sort -o notes.txt notes.txt", "tree -o out.txt", "git diff --output=patch.txt", "git log --output patch.txt",
+		"git branch -D main", "git branch new-thing", "git tag v1", "git tag -d v1", "gh api user -X PATCH -f bio=x",
+	} {
+		if isReadOnly(c) {
+			t.Errorf("counted as read-only (would run without asking): %q", c)
+		}
+	}
+	for _, c := range []string{"ls -la", "find . -name '*.go'", "git branch", "git branch -a", "git tag --list", "gh api user", "git status", "grep -rn todo .", "printenv HOME"} {
+		if !isReadOnly(c) {
+			t.Errorf("looking-only command would need approval: %q", c)
+		}
+	}
+}
+
 func TestBackgroundProcess(t *testing.T) {
 	yes := true
 	autoAnswer = &yes
