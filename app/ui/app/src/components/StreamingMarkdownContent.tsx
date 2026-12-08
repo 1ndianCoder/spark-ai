@@ -1,5 +1,6 @@
 import React from "react";
 import { ChoicesCard } from "./ChoicesCard";
+import { SparkExtensionCard } from "./SparkExtensionCard";
 import SheetMusic from "@/components/SheetMusic";
 import WordleBoard from "@/components/WordleBoard";
 import WordSearchBoard from "@/components/WordSearchBoard";
@@ -81,6 +82,7 @@ const CodeBlock = React.memo(
     if (language.toLowerCase() === "wordle") return <WordleBoard text={codeText} />;
     if (language.toLowerCase() === "wordsearch") return <WordSearchBoard text={codeText} />;
     if (language.toLowerCase() === "tictactoe") return <TicTacToeBoard text={codeText} />;
+    if (language.toLowerCase() === "sparkext") return <SparkExtensionCard />;
     if (language.toLowerCase() === "choices") return <ChoicesCard text={codeText} />;
     if (language.toLowerCase() === "connect4") return <ConnectFourBoard text={codeText} />;
 

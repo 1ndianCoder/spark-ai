@@ -23,6 +23,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/ollama/ollama/app/auth"
+	"github.com/ollama/ollama/app/localtools"
 	"github.com/ollama/ollama/app/logrotate"
 	"github.com/ollama/ollama/app/server"
 	"github.com/ollama/ollama/app/store"
@@ -205,6 +206,7 @@ func main() {
 		b, _ := json.Marshal(map[string]any{"port": port, "token": token})
 		os.WriteFile(filepath.Join(home, ".ollama", "spark-bridge.json"), b, 0o600)
 	}
+	go localtools.RegisterBrowserHelper() // so the Spark browser extension can find this app
 
 	st := &store.Store{}
 	if devMode {

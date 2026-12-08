@@ -370,6 +370,18 @@ func (s *Server) Handler() http.Handler {
 		}
 		return json.NewEncoder(w).Encode(map[string]bool{"ok": localtools.BrowserResult(r.PathValue("id"), body)})
 	}))
+	// Spark AI: the browser extension's set-up card
+	mux.Handle("GET /api/v1/spark/extension", handle(func(w http.ResponseWriter, r *http.Request) error {
+		return json.NewEncoder(w).Encode(map[string]any{"connected": localtools.BrowserConnected(), "folder": localtools.ExtensionFolder()})
+	}))
+	mux.Handle("POST /api/v1/spark/extension/setup", handle(func(w http.ResponseWriter, r *http.Request) error {
+		var b struct{ Browser string }
+		json.NewDecoder(r.Body).Decode(&b)
+		if err := localtools.SetUpExtension(b.Browser); err != nil {
+			return err
+		}
+		return json.NewEncoder(w).Encode(map[string]bool{"ok": true})
+	}))
 	// Spark AI: local models, for the browser extension's model menu
 	mux.Handle("GET /api/v1/spark/models", handle(func(w http.ResponseWriter, r *http.Request) error {
 		list, err := s.inferenceClient().List(r.Context())
@@ -2421,6 +2433,9 @@ func sparkExtra(lastUser, model string, hasTool func(string) bool) string {
 	}
 	if h := localtools.HomePrompt(lastUser); h != "" {
 		extra = h + "\n" + extra
+	}
+	if p := localtools.ExtensionPromo(lastUser); p != "" {
+		extra += "\n" + p
 	}
 	extra = sparkIdentity + " Right now it is " + time.Now().Format("Monday 2 January 2006, 3:04 pm") + " (" + time.Now().Format("MST") + ").\n" + extra
 	// Ollama Custom: explain the file and window tools when they're offered

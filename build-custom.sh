@@ -50,6 +50,9 @@ done
 # the native helper for the file and window tools (window list, clicks, PDF text…)
 # Spark AI: browser extension helper
 swiftc -O -parse-as-library extension/SparkBridge.swift -o "$OUT/Contents/Resources/spark-bridge" 2>/dev/null
+# the extension itself, so people with the dmg can load it (never the private key)
+rm -rf "$OUT/Contents/Resources/extension" && mkdir -p "$OUT/Contents/Resources/extension"
+rsync -a --exclude '*.pem' extension/spark "$OUT/Contents/Resources/extension/"
 # Spark AI: always-on training scripts
 mkdir -p "$OUT/Contents/Resources/training"
 cp training/train.sh training/prepare.py training/fix_shared.py "$OUT/Contents/Resources/training/"
