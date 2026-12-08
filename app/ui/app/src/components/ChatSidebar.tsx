@@ -7,6 +7,7 @@ import { Link } from "@/components/ui/link";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { ChatsResponse } from "@/gotypes";
 import { AppNavigation } from "@/components/AppSidebar";
+import { GlowSearch } from "@/components/GlowSearch";
 
 // there's a hidden debug feature to copy a chat's data to the clipboard by
 // holding shift and clicking this many times within this many seconds
@@ -22,6 +23,7 @@ export function ChatSidebar({ currentChatId }: ChatSidebarProps) {
   const renameMutation = useRenameChat();
   const deleteMutation = useDeleteChat();
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
+  const [query, setQuery] = useState(""); // Spark AI: search chats by title
   const [editValue, setEditValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const [shiftClicks, setShiftClicks] = useState<Record<string, number[]>>({});
@@ -109,14 +111,15 @@ export function ChatSidebar({ currentChatId }: ChatSidebarProps) {
 
   const sortedChats = useMemo(() => {
     if (!data?.chatInfos) return [];
-    return [...data.chatInfos].sort((a, b) => {
+    const q = query.trim().toLowerCase();
+    return [...data.chatInfos].filter((c) => !q || (c.title || "").toLowerCase().includes(q)).sort((a, b) => {
       const comparison = b.updatedAt.getTime() - a.updatedAt.getTime();
       if (comparison === 0) {
         return b.id.localeCompare(a.id);
       }
       return comparison;
     });
-  }, [data?.chatInfos]);
+  }, [data?.chatInfos, query]);
 
   const isToday = (date: Date) => {
     const today = new Date();
@@ -245,6 +248,7 @@ export function ChatSidebar({ currentChatId }: ChatSidebarProps) {
     >
       <header className="flex flex-col gap-0.5 px-4 pb-2">
         <AppNavigation current="chat" />
+        <GlowSearch value={query} onChange={setQuery} placeholder="Search chats..." />
       </header>
       <div className="flex flex-1 flex-col px-4 py-1 overflow-y-auto overscroll-auto scrollbar-gutter">
         {error ? (

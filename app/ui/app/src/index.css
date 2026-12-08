@@ -124,7 +124,7 @@
 @media (prefers-color-scheme: dark) {
   html,
   body {
-    background: rgba(0, 0, 0, 0.9) !important;
+    background: #171717 !important; /* Spark AI: solid, not see-through */
   }
   .dark\:bg-neutral-900 {
     background-color: transparent !important;
@@ -190,7 +190,6 @@
   background: rgba(127, 127, 127, 0.1);
 }
 .prose mark { background: rgba(250, 204, 21, 0.35); color: inherit; padding: 0 0.15em; border-radius: 3px; }
-.prose input[type="checkbox"] { accent-color: #a855f7; margin-right: 0.4em; }
 
 /* From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/smart-moth-68
    MIT License, Copyright (c) adamgiebl (Adam Giebl)
@@ -242,3 +241,310 @@
   from { transform: translateY(0.1em); }
   to { transform: translateY(-0.1em); }
 }
+
+/* From Uiverse.io by aboalsim114 - https://uiverse.io/aboalsim114/mean-vampirebat-54
+   MIT License, Copyright (c) aboalsim114 (sami abdulhalim)
+   Spark AI: scoped to .uv-check (Settings → Skills) and to to-do list boxes in answers */
+.uv-check input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 0;
+  width: 0;
+}
+.uv-check {
+  display: flex;
+  gap: 10px;
+}
+.uv-checkmark,
+.prose input[type="checkbox"] {
+  position: relative;
+  box-shadow: rgb(255, 84, 0) 0px 0px 0px 2px;
+  background-color: rgba(16, 16, 16, 0.5);
+  height: 20px;
+  width: 20px;
+  flex-shrink: 0;
+  transition: all 0.2s ease 0s;
+  cursor: pointer;
+  transform-origin: 0px 10px;
+  border-radius: 4px;
+  margin: -1px 10px 0px 0px;
+  padding: 0px;
+  box-sizing: border-box;
+}
+.uv-check input:checked ~ .uv-checkmark,
+.prose input[type="checkbox"]:checked {
+  background-color: rgba(245, 24, 24, 0.5);
+}
+.uv-checkmark:after,
+.prose input[type="checkbox"]:after {
+  content: "";
+  position: absolute;
+  display: none;
+  left: 0.45em;
+  top: 0.25em;
+  width: 0.25em;
+  height: 0.5em;
+  border: solid white;
+  border-width: 0 0.15em 0.15em 0;
+  transform: rotate(45deg);
+  transition: all 500ms ease-in-out;
+}
+.uv-check input:checked ~ .uv-checkmark:after,
+.prose input[type="checkbox"]:checked:after {
+  display: block;
+}
+/* to-do boxes in answers are plain inputs (no wrapper), so draw them the same way */
+.prose input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-block;
+  vertical-align: -4px;
+  font-size: 16px;
+}
+
+/* From Uiverse.io by alexruix - https://uiverse.io/alexruix/big-octopus-60
+   MIT License, Copyright (c) alexruix (Alex Ruiz)
+   Spark AI: the "thinking" loader, scoped to .uv-loader */
+.uv-loader {
+  width: 80px;
+  height: 50px;
+  position: relative;
+}
+.uv-loader-text {
+  position: absolute;
+  top: 0;
+  padding: 0;
+  margin: 0;
+  color: #C8B6FF;
+  animation: uv-text_713 3.5s ease both infinite;
+  font-size: .8rem;
+  letter-spacing: 1px;
+}
+.uv-load {
+  background-color: #9A79FF;
+  border-radius: 50px;
+  display: block;
+  height: 16px;
+  width: 16px;
+  bottom: 0;
+  position: absolute;
+  transform: translateX(64px);
+  animation: uv-loading_713 3.5s ease both infinite;
+}
+.uv-load::before {
+  position: absolute;
+  content: "";
+  width: 100%;
+  height: 100%;
+  background-color: #D1C2FF;
+  border-radius: inherit;
+  animation: uv-loading2_713 3.5s ease both infinite;
+}
+@keyframes uv-text_713 {
+  0% { letter-spacing: 1px; transform: translateX(0px); }
+  40% { letter-spacing: 2px; transform: translateX(26px); }
+  80% { letter-spacing: 1px; transform: translateX(32px); }
+  90% { letter-spacing: 2px; transform: translateX(0px); }
+  100% { letter-spacing: 1px; transform: translateX(0px); }
+}
+@keyframes uv-loading_713 {
+  0% { width: 16px; transform: translateX(0px); }
+  40% { width: 100%; transform: translateX(0px); }
+  80% { width: 16px; transform: translateX(64px); }
+  90% { width: 100%; transform: translateX(0px); }
+  100% { width: 16px; transform: translateX(0px); }
+}
+@keyframes uv-loading2_713 {
+  0% { transform: translateX(0px); width: 16px; }
+  40% { transform: translateX(0%); width: 80%; }
+  80% { width: 100%; transform: translateX(0px); }
+  90% { width: 80%; transform: translateX(15px); }
+  100% { transform: translateX(0px); width: 16px; }
+}
+
+/* From Uiverse.io by nazar-gavrylyk - https://uiverse.io/nazar-gavrylyk/fast-turtle-85
+   MIT License, Copyright (c) nazar-gavrylyk (Nazar)
+   Spark AI: answer choices when Spark asks you something, scoped to .uv-radio-input */
+.uv-radio-input {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  z-index: 0;
+}
+.uv-radio-input * {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+.uv-radio-input label {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 0px 20px;
+  width: 220px;
+  min-width: 220px;
+  width: max-content;
+  cursor: pointer;
+  height: 50px;
+  position: relative;
+}
+.uv-radio-input label::before {
+  position: absolute;
+  content: "";
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 45px;
+  z-index: -1;
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  border-radius: 10px;
+  border: 2px solid transparent;
+}
+.uv-radio-input label:hover::before {
+  transition: all 0.2s ease;
+  background-color: #2a2e3c;
+}
+.uv-radio-input .uv-radio-label:has(input:checked)::before {
+  background-color: #2d3750;
+  border-color: #435dd8;
+  height: 50px;
+}
+.uv-radio-input .uv-radio-label:has(input:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+.uv-radio-input .uv-radio-label .uv-radio-text {
+  color: #fff;
+}
+.uv-radio-input .uv-radio-label input[type="radio"] {
+  background-color: #202030;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.uv-radio-input .uv-radio-label input[type="radio"]:checked {
+  background-color: #435dd8;
+  -webkit-animation: uv-pulse 0.7s forwards;
+  animation: uv-pulse 0.7s forwards;
+}
+.uv-radio-input .uv-radio-label input[type="radio"]:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transition: all 0.1s cubic-bezier(0.165, 0.84, 0.44, 1);
+  background-color: #fff;
+  transform: scale(0);
+}
+.uv-radio-input .uv-radio-label input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+@keyframes uv-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4); }
+  70% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+/* From Uiverse.io by Lakshay-art - https://uiverse.io/Lakshay-art/curvy-earwig-22
+   MIT License, Copyright (c) Lakshay-art (Lakshay Gupta)
+   Spark AI: search box at the top of the chat list, scoped to .uv-search-wrap.
+   Shrunk with zoom to fit the sidebar; the background grid is left out. */
+.uv-search-wrap { zoom: 0.68; position: relative; z-index: 0; padding: 8px 0; }
+.uv-search-wrap .uv-white,
+.uv-search-wrap .uv-border,
+.uv-search-wrap .uv-darkBorderBg,
+.uv-search-wrap .uv-glow {
+  max-height: 70px; max-width: 314px; height: 100%; width: 100%;
+  position: absolute; overflow: hidden; z-index: -1; border-radius: 12px; filter: blur(3px);
+}
+.uv-search-wrap .uv-input {
+  background-color: #010201; border: none; width: 301px; height: 56px; border-radius: 10px;
+  color: white; padding-inline: 59px; font-size: 18px;
+}
+.uv-search-wrap .uv-poda { display: flex; align-items: center; justify-content: center; position: relative; }
+.uv-search-wrap .uv-input::placeholder { color: #c0b9c0; }
+.uv-search-wrap .uv-input:focus { outline: none; }
+.uv-search-wrap .uv-main:focus-within > .uv-input-mask { display: none; }
+.uv-search-wrap .uv-input-mask {
+  pointer-events: none; width: 100px; height: 20px; position: absolute;
+  background: linear-gradient(90deg, transparent, black); top: 18px; left: 70px;
+}
+.uv-search-wrap .uv-pink-mask {
+  pointer-events: none; width: 30px; height: 20px; position: absolute; background: #cf30aa;
+  top: 10px; left: 5px; filter: blur(20px); opacity: 0.8; transition: all 2s;
+}
+.uv-search-wrap .uv-main:hover > .uv-pink-mask { opacity: 0; }
+.uv-search-wrap .uv-white { max-height: 63px; max-width: 307px; border-radius: 10px; filter: blur(2px); }
+.uv-search-wrap .uv-white::before {
+  content: ""; z-index: -2; text-align: center; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotate(83deg); position: absolute; width: 600px; height: 600px;
+  background-repeat: no-repeat; background-position: 0 0; filter: brightness(1.4);
+  background-image: conic-gradient(rgba(0, 0, 0, 0) 0%, #a099d8, rgba(0, 0, 0, 0) 8%, rgba(0, 0, 0, 0) 50%, #dfa2da, rgba(0, 0, 0, 0) 58%);
+  transition: all 2s;
+}
+.uv-search-wrap .uv-border { max-height: 59px; max-width: 303px; border-radius: 11px; filter: blur(0.5px); }
+.uv-search-wrap .uv-border::before {
+  content: ""; z-index: -2; text-align: center; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotate(70deg); position: absolute; width: 600px; height: 600px;
+  filter: brightness(1.3); background-repeat: no-repeat; background-position: 0 0;
+  background-image: conic-gradient(#1c191c, #402fb5 5%, #1c191c 14%, #1c191c 50%, #cf30aa 60%, #1c191c 64%);
+  transition: all 2s;
+}
+.uv-search-wrap .uv-darkBorderBg { max-height: 65px; max-width: 312px; }
+.uv-search-wrap .uv-darkBorderBg::before {
+  content: ""; z-index: -2; text-align: center; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotate(82deg); position: absolute; width: 600px; height: 600px;
+  background-repeat: no-repeat; background-position: 0 0;
+  background-image: conic-gradient(rgba(0, 0, 0, 0), #18116a, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0) 50%, #6e1b60, rgba(0, 0, 0, 0) 60%);
+  transition: all 2s;
+}
+.uv-search-wrap .uv-poda:hover > .uv-darkBorderBg::before { transform: translate(-50%, -50%) rotate(-98deg); }
+.uv-search-wrap .uv-poda:hover > .uv-glow::before { transform: translate(-50%, -50%) rotate(-120deg); }
+.uv-search-wrap .uv-poda:hover > .uv-white::before { transform: translate(-50%, -50%) rotate(-97deg); }
+.uv-search-wrap .uv-poda:hover > .uv-border::before { transform: translate(-50%, -50%) rotate(-110deg); }
+.uv-search-wrap .uv-poda:focus-within > .uv-darkBorderBg::before { transform: translate(-50%, -50%) rotate(442deg); transition: all 4s; }
+.uv-search-wrap .uv-poda:focus-within > .uv-glow::before { transform: translate(-50%, -50%) rotate(420deg); transition: all 4s; }
+.uv-search-wrap .uv-poda:focus-within > .uv-white::before { transform: translate(-50%, -50%) rotate(443deg); transition: all 4s; }
+.uv-search-wrap .uv-poda:focus-within > .uv-border::before { transform: translate(-50%, -50%) rotate(430deg); transition: all 4s; }
+.uv-search-wrap .uv-glow { overflow: hidden; filter: blur(30px); opacity: 0.4; max-height: 130px; max-width: 354px; }
+.uv-search-wrap .uv-glow:before {
+  content: ""; z-index: -2; text-align: center; top: 50%; left: 50%;
+  transform: translate(-50%, -50%) rotate(60deg); position: absolute; width: 999px; height: 999px;
+  background-repeat: no-repeat; background-position: 0 0;
+  background-image: conic-gradient(#000, #402fb5 5%, #000 38%, #000 50%, #cf30aa 60%, #000 87%);
+  transition: all 2s;
+}
+@keyframes uv-rotate { 100% { transform: translate(-50%, -50%) rotate(450deg); } }
+.uv-search-wrap .uv-filter-icon {
+  position: absolute; top: 8px; right: 8px; display: flex; align-items: center; justify-content: center;
+  z-index: 2; max-height: 40px; max-width: 38px; height: 100%; width: 100%; isolation: isolate;
+  overflow: hidden; border-radius: 10px; background: linear-gradient(180deg, #161329, black, #1d1b4b);
+  border: 1px solid transparent; cursor: pointer;
+}
+.uv-search-wrap .uv-filterBorder { height: 42px; width: 40px; position: absolute; overflow: hidden; top: 7px; right: 7px; border-radius: 10px; }
+.uv-search-wrap .uv-filterBorder::before {
+  content: ""; text-align: center; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg);
+  position: absolute; width: 600px; height: 600px; background-repeat: no-repeat; background-position: 0 0;
+  filter: brightness(1.35);
+  background-image: conic-gradient(rgba(0, 0, 0, 0), #3d3a4f, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0) 50%, #3d3a4f, rgba(0, 0, 0, 0) 100%);
+  animation: uv-rotate 4s linear infinite;
+}
+.uv-search-wrap .uv-main { position: relative; }
+.uv-search-wrap .uv-search-icon { position: absolute; left: 20px; top: 15px; pointer-events: none; }
+/* Spark AI: fit the search box to the sidebar's width (same layers, offsets kept) */
+.uv-search-wrap { zoom: 0.62; padding: 10px 6px; }
+.uv-search-wrap .uv-poda { width: 100%; }
+.uv-search-wrap .uv-main { width: 100%; }
+.uv-search-wrap .uv-input { width: 100%; padding-inline: 59px 52px; }
+.uv-search-wrap .uv-border { max-width: none; width: calc(100% + 2px); }
+.uv-search-wrap .uv-white { max-width: none; width: calc(100% + 6px); }
+.uv-search-wrap .uv-darkBorderBg { max-width: none; width: calc(100% + 11px); }
+.uv-search-wrap .uv-glow { max-width: none; width: calc(100% + 53px); }

@@ -239,7 +239,7 @@ function setStatus(t, error = false, spin = false) {
   statusEl.className = error ? "error" : "";
 }
 function addUser(t) { const d = document.createElement("div"); d.className = "msg user"; d.textContent = t; log.append(d); scroll(); }
-function addBot() { const d = document.createElement("div"); d.className = "msg bot"; d.innerHTML = '<span class="spark"></span>'; log.append(d); scroll(); return d; }
+function addBot() { const d = document.createElement("div"); d.className = "msg bot"; d.innerHTML = '<!-- From Uiverse.io by alexruix - https://uiverse.io/alexruix/big-octopus-60 | MIT License, Copyright (c) alexruix (Alex Ruiz) --><div class="uv-loader"><span class="uv-loader-text">thinking</span><span class="uv-load"></span></div>'; log.append(d); scroll(); return d; }
 function addSources(bot, sources) {
   const s = document.createElement("div"); s.className = "sources";
   sources.forEach((x, i) => { const a = document.createElement("a"); a.href = x.url; a.target = "_blank"; a.title = x.url; a.textContent = `[${i + 1}] ${x.title || new URL(x.url).host}`; s.append(a); });

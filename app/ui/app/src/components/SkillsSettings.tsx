@@ -109,7 +109,9 @@ export default function SkillsSettings() {
                     <div className="line-clamp-2 text-xs text-neutral-500">{s.description}</div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <label className="flex items-center gap-1.5 text-xs text-neutral-500" title="Use this skill in every chat">
+                    {/* From Uiverse.io by aboalsim114 - https://uiverse.io/aboalsim114/mean-vampirebat-54
+                        MIT License, Copyright (c) aboalsim114 (sami abdulhalim) */}
+                    <label className="uv-check items-center text-xs text-neutral-500" title="Use this skill in every chat">
                       <input
                         type="checkbox"
                         checked={s.always}
@@ -120,6 +122,7 @@ export default function SkillsSettings() {
                           }).then(refresh)
                         }
                       />
+                      <div className="uv-checkmark"></div>
                       Always
                     </label>
                     <Button plain type="button" className="text-xs" onClick={() => void remove(s)}>

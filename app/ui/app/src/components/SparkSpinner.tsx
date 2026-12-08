@@ -24,21 +24,15 @@ export function SparkIcon({ size = 16, active = true, className = "" }: { size?:
   );
 }
 
-// the waiting bubble: a spinning spark, two tiny twinkles and a label
+// the waiting loader while Spark thinks or loads the model
+// From Uiverse.io by alexruix - https://uiverse.io/alexruix/big-octopus-60
+// MIT License, Copyright (c) alexruix (Alex Ruiz)
 export function SparkSpinner({ label = "Thinking" }: { label?: string }) {
+  const word = /load/i.test(label) ? "loading" : "thinking";
   return (
-    <div className="spark-spinner mt-2 flex items-center gap-2.5 self-start rounded-full bg-neutral-100 py-2 pl-3 pr-4 dark:bg-neutral-800">
-      <span className="relative grid h-6 w-6 place-items-center">
-        <span className="spark-halo absolute inset-0 rounded-full" />
-        <SparkIcon size={18} />
-        <svg className="spark-twinkle absolute -right-1 -top-1" width="7" height="7" viewBox="0 0 24 24" aria-hidden>
-          <path d={SPARK} fill="#f5d0fe" />
-        </svg>
-        <svg className="spark-twinkle spark-twinkle-late absolute -bottom-0.5 -left-1" width="5" height="5" viewBox="0 0 24 24" aria-hidden>
-          <path d={SPARK} fill="#fde68a" />
-        </svg>
-      </span>
-      <span className="spark-label text-sm text-neutral-500 dark:text-neutral-400">{label}</span>
+    <div className="uv-loader mt-2 self-start" role="status" aria-label={label} title={label}>
+      <span className="uv-loader-text">{word}</span>
+      <span className="uv-load"></span>
     </div>
   );
 }

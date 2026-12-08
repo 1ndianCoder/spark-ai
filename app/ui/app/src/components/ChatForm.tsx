@@ -470,8 +470,19 @@ function ChatForm({
     };
   }, [isStreaming, editingMessage, onCancelEdit, navigateToNextElement]);
 
-  const handleSubmit = async () => {
-    if (!message.content.trim() || isStreaming || isDownloading) return;
+  // Spark AI: choices cards send the picked answer as a message
+  const submitRef = useRef<(t?: unknown) => void>(() => {});
+  useEffect(() => {
+    const on = (e: Event) => submitRef.current((e as CustomEvent<string>).detail);
+    window.addEventListener("spark-choose", on);
+    return () => window.removeEventListener("spark-choose", on);
+  }, []);
+
+  // Spark AI: `override` sends that text instead (a picked choice from a choices card)
+  const handleSubmit = async (override?: unknown) => {
+    const picked = typeof override === "string" ? override : null;
+    const content = picked ?? message.content;
+    if (!content.trim() || isStreaming || isDownloading) return;
 
     if (cloudDisabled && selectedModel?.isCloud()) {
       return;
@@ -483,7 +494,7 @@ function ChatForm({
     }
 
     // Prepare attachments for submission, excluding unsupported images
-    const attachmentsToSend: FileAttachment[] = message.attachments
+    const attachmentsToSend: FileAttachment[] = (picked !== null ? [] : message.attachments)
       .filter(
         (att) => hasVisionCapability || !isImageFile(att.filename),
       )
@@ -501,7 +512,7 @@ function ChatForm({
         : undefined;
 
     if (onSubmit) {
-      onSubmit(message.content, {
+      onSubmit(content, {
         attachments: attachmentsToSend,
         index: undefined,
         webSearch: useWebSearch,
@@ -509,7 +520,7 @@ function ChatForm({
       });
     } else {
       sendMessageMutation({
-        message: message.content,
+        message: content,
         attachments: attachmentsToSend,
         webSearch: useWebSearch,
         think: useThink,
@@ -526,6 +537,7 @@ function ChatForm({
       });
     }
 
+    if (picked !== null) return; // keep whatever is typed in the box
     // Clear composition after successful submission
     setMessage({
       content: "",
@@ -541,6 +553,8 @@ function ChatForm({
       }
     }, 100);
   };
+  submitRef.current = handleSubmit;
+
 
   const skillQ = slashQuery(message.content);
   const skillItems = skillQ === null ? [] : filterSkills(allSkills, skillQ);
