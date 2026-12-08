@@ -33,6 +33,55 @@ main { flex: 1; overflow-y: auto; padding: 14px; }
 #status { color: var(--muted); font-size: 12px; padding: 0 14px 6px; min-height: 18px; }
 form { display: flex; gap: 6px; align-items: flex-end; margin: 0 10px 10px; padding: 6px 6px 6px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
 textarea { flex: 1; resize: none; border: 0; background: none; color: var(--fg); font: inherit; outline: none; max-height: 160px; padding: 5px 0; }
-#send { background: var(--fg); color: var(--bg); border-radius: 50%; width: 30px; height: 30px; }
-#send:disabled { opacity: .3; }
 .error { color: #ef4444; }
+
+/* From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/smart-moth-68
+   MIT License, Copyright (c) adamgiebl (Adam Giebl)
+   Spark AI: the send button, scoped to .uv-send */
+.uv-send {
+  font-family: inherit;
+  font-size: 15px;
+  background: royalblue;
+  color: white;
+  padding: 0.5em 0.9em;
+  padding-left: 0.8em;
+  display: flex;
+  align-items: center;
+  border: none;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.uv-send span {
+  display: block;
+  margin-left: 0.3em;
+  transition: all 0.3s ease-in-out;
+}
+.uv-send svg {
+  display: block;
+  width: 1.2em;
+  height: 1.2em;
+  transform-origin: center center;
+  transition: transform 0.3s ease-in-out;
+}
+.uv-send:not(:disabled):hover .uv-svg-wrapper {
+  animation: uv-fly-1 0.6s ease-in-out infinite alternate;
+}
+.uv-send:not(:disabled):hover svg {
+  transform: translateX(1.2em) rotate(45deg) scale(1.1);
+}
+.uv-send:not(:disabled):hover span {
+  transform: translateX(5em);
+}
+.uv-send:not(:disabled):active {
+  transform: scale(0.95);
+}
+.uv-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@keyframes uv-fly-1 {
+  from { transform: translateY(0.1em); }
+  to { transform: translateY(-0.1em); }
+}
