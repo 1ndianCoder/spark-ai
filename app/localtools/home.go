@@ -10,8 +10,9 @@ import (
 // Spark AI: "near me" means near the home area saved on this Mac (custom.json "home").
 // Saying "I live in Hornsby" or "my suburb is Hornsby" updates it.
 var (
-	nearMeRe  = regexp.MustCompile(`(?i)\b(near|around|close to) me\b|\bnearby\b|\baround here\b|\bin my area\b`)
-	setHomeRe = regexp.MustCompile(`(?i)\b(?:i live in|i'?m (?:based |located )?in|my (?:suburb|area|town|location) is)\s+([A-Za-z][A-Za-z .'-]{1,40}?)(?:[,.!?]|\s+(?:nsw|vic|qld|sa|wa|tas|act|nt)\b|$)`)
+	nearMeRe   = regexp.MustCompile(`(?i)\b(near|around|close to) me\b|\bnearby\b|\baround here\b|\bin my area\b`)
+	placeAskRe = regexp.MustCompile(`(?i)\breviews?\b|\bratings?\b|uber ?eats|doordash|menulog|restaurant|\bcafe\b|takeaway|opening hours|\bmenu\b`)
+	setHomeRe  = regexp.MustCompile(`(?i)\b(?:i live in|i'?m (?:based |located )?in|my (?:suburb|area|town|location) is)\s+([A-Za-z][A-Za-z .'-]{1,40}?)(?:[,.!?]|\s+(?:nsw|vic|qld|sa|wa|tas|act|nt)\b|$)`)
 )
 
 // HomePrompt: for "near me" messages, where the user is. Also saves a new home area if they say one.
@@ -19,10 +20,14 @@ func HomePrompt(msg string) string {
 	if m := setHomeRe.FindStringSubmatch(msg); m != nil {
 		SetHome(strings.TrimSpace(m[1]))
 	}
+	h := LoadConfig().Home
+	if h != "" && !nearMeRe.MatchString(msg) && placeAskRe.MatchString(msg) {
+		return "The user lives in " + h + ". If they ask about a place without saying where it is, it's near " + h + ": call place_reviews (or search) with area \"" + h + "\" straight away. Never ask the user where they are or which city."
+	}
 	if !nearMeRe.MatchString(msg) {
 		return ""
 	}
-	if h := LoadConfig().Home; h != "" {
+	if h != "" {
 		return "The user is in " + h + `. "Near me" means near ` + h + ": search there straight away (don't ask where they are)."
 	}
 	return ""

@@ -12,6 +12,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -19,6 +20,9 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
+
+	"github.com/ollama/ollama/app/localtools"
 )
 
 type PlaceReviews struct{}
@@ -73,6 +77,7 @@ var (
 		regexp.MustCompile(`(?i)\b([1-5][.,]\d)\s*(?:/\s*5|out of 5|stars?|★)(?:[^\d]{0,20}?([\d,]+\+?)\s*(?:reviews?|ratings?))?`),
 		regexp.MustCompile(`★\s*([1-5][.,]\d)`),
 	}
+	googleRating     = regexp.MustCompile(`(?i)\b([1-5][.,]\d)[^\d]{0,12}?\(?([\d,.]+[kK]?)\)?\s*Google reviews?`)
 	genericPlaceWord = map[string]bool{"japanese": true, "chinese": true, "korean": true, "thai": true, "indian": true, "italian": true,
 		"vietnamese": true, "buffet": true, "restaurant": true, "cafe": true, "bar": true, "grill": true, "kitchen": true, "sushi": true,
 		"ramen": true, "pizza": true, "house": true, "shop": true, "bistro": true, "eatery": true, "dining": true, "hotpot": true, "bbq": true}
@@ -160,10 +165,14 @@ func (p *PlaceReviews) Execute(ctx context.Context, args map[string]any) (any, s
 	if name == "" {
 		return nil, "", fmt.Errorf("say which place")
 	}
+	if area == "" {
+		area = localtools.LoadConfig().Home
+	}
 	out := &ReviewsResponse{Name: name, Area: area, Ratings: []Rating{}, Good: []Quote{}, Bad: []Quote{}}
 
-	// three searches at once: reviews, Uber Eats, Tripadvisor
-	queries := []string{name + " " + area + " reviews", name + " " + area + " uber eats", name + " " + area + " tripadvisor"}
+	// searches at once across the big review sites, so there are at least 3 ratings
+	q0 := name + " " + area
+	queries := []string{q0 + " reviews", q0 + " uber eats", q0 + " tripadvisor", q0 + " google reviews", q0 + " zomato", q0 + " yelp", q0 + " restaurant guru"}
 	results := make([]*SearchResponse, len(queries))
 	var wg sync.WaitGroup
 	for i, q := range queries {
@@ -199,6 +208,8 @@ func (p *PlaceReviews) Execute(ctx context.Context, args map[string]any) (any, s
 	seenSource := map[string]bool{}
 	seenQuote := map[string]bool{}
 	var pages []SearchResult
+	pageSrc := map[string]bool{}
+	uberLink := ""
 	for _, r := range results {
 		if r == nil {
 			continue
@@ -213,7 +224,11 @@ func (p *PlaceReviews) Execute(ctx context.Context, args map[string]any) (any, s
 				out.Ratings = append(out.Ratings, Rating{src, v, count, res.URL})
 			}
 			sortQuotes(res.Content, src, res.URL, &out.Good, &out.Bad, seenQuote)
-			if src != "Uber Eats" && src != "Google" && src != "Facebook" && len(pages) < 3 {
+			if src == "Uber Eats" && uberLink == "" {
+				uberLink = res.URL
+			}
+			if src != "Uber Eats" && src != "Google" && src != "Facebook" && len(pages) < 6 && !pageSrc[src] {
+				pageSrc[src] = true
 				pages = append(pages, res)
 			}
 		}
@@ -244,6 +259,47 @@ func (p *PlaceReviews) Execute(ctx context.Context, args map[string]any) (any, s
 		}(pg)
 	}
 	wg.Wait()
+
+	// Uber Eats and Google only show ratings in a real browser: read them through the Spark
+	// extension (app → browser, in the Spark tab group) when it's connected
+	if localtools.BrowserConnected() {
+		var urls []string
+		if !seenSource["Google"] {
+			urls = append(urls, "https://www.google.com/search?hl=en&q="+url.QueryEscape(q0+" reviews"))
+		}
+		if !seenSource["Uber Eats"] && uberLink != "" {
+			urls = append(urls, uberLink)
+		}
+		if len(urls) > 0 {
+			bctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			raw, err := localtools.BrowserDo(bctx, "open", map[string]any{"urls": urls, "read": true})
+			cancel()
+			var got []struct{ URL, Text string }
+			if err == nil && json.Unmarshal(raw, &got) == nil {
+				for i, g := range got {
+					link := g.URL
+					if i < len(urls) {
+						link = urls[i]
+					}
+					src := sourceName(link)
+					v, count, ok := 0.0, "", false
+					if src == "Google" {
+						if m := googleRating.FindStringSubmatch(g.Text); m != nil {
+							v, _ = strconv.ParseFloat(strings.Replace(m[1], ",", ".", 1), 64)
+							count, ok = m[2], v >= 1 && v <= 5
+						}
+					} else {
+						v, count, ok = findRating(g.Text)
+					}
+					if ok && !seenSource[src] {
+						seenSource[src] = true
+						out.Ratings = append(out.Ratings, Rating{src, v, count, link})
+					}
+					sortQuotes(g.Text, src, link, &out.Good, &out.Bad, seenQuote)
+				}
+			}
+		}
+	}
 
 	// strongest-sounding quotes first, a handful of each
 	strength := func(q Quote, words []string) int { return hasWord(strings.ToLower(q.Text), words) }
