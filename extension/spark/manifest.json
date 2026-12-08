@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "Spark AI",
+  "version": "1.0",
+  "description": "Spark AI in your browser: chat, research in a Spark tab group, and read pages. Runs on your Mac's own AI.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtet689fVU6pT6NmWFHuBr4GOkysXhA0Fm46/JixI4KhG5eVQ5Wd9R7S8RlTDg8kT0HYFvGsdxR+7YIA7I8qlIVWUUWYnrwDmdRM/fGMkVrYnOTBPhdP5vY6X81JLkjFck3dtGg9DB71VwKA1AamcN61coGJSNJ0dSoRZ/CKp8hW5gWjrPQ/DQ/2/yH7T4tD4/rVfhS96+oglNDaXQqqji0iXVx7qoiYh7/pNoYo2H4ekijdt1gP1hKBgiqVG30etonhWm1fZv4q7VejfG/4IzQ16Ez/eR1KQPetJNZbxHsZBTHJSm1SBG6P8pjYxETF/pLTG/VpsouRo6uLtwOKQ7wIDAQAB",
+  "permissions": [
+    "sidePanel",
+    "nativeMessaging",
+    "tabs",
+    "tabGroups",
+    "scripting",
+    "storage",
+    "geolocation"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "action": {
+    "default_title": "Spark AI (⌘⌃P)",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "commands": {
+    "open-spark": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+P",
+        "mac": "Command+MacCtrl+P"
+      },
+      "description": "Open Spark AI"
+    }
+  }
+}

@@ -21,6 +21,7 @@ type Config struct {
 	// Spark AI
 	Terminal bool `json:"terminal"` // run commands (asks first for anything that changes things)
 	Apps     bool `json:"apps"`     // Apple Notes, Outlook drafts, open apps
+	Home     string `json:"home,omitempty"` // suburb for "near me" (stays on this Mac)
 }
 
 func configFile() string { return filepath.Join(home(), ".ollama", "custom.json") }

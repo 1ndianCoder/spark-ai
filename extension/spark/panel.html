@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icon48.png" alt=""><span>Spark AI</span></div>
+    <div class="actions">
+      <select id="model" title="Model"></select>
+      <button id="new" title="New chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </header>
+  <main id="log">
+    <div class="hello">
+      <img src="icon128.png" alt="">
+      <h1>Hi! I'm Spark.</h1>
+      <p>Ask me anything. Say <b>search</b>, <b>research</b> or <b>find out</b> and I'll read the web in a <b>Spark</b> tab group. Say <b>this page</b> and I'll read the tab you're on.</p>
+    </div>
+  </main>
+  <div id="status"></div>
+  <form id="form">
+    <textarea id="input" rows="1" placeholder="Message Spark"></textarea>
+    <button id="send" type="submit" title="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </form>
+  <script src="panel.js"></script>
+</body>
+</html>

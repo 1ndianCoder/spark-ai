@@ -223,6 +223,10 @@ func modelCanSee(model string) (see, known bool) {
 func (s *Server) Handler() http.Handler {
 	// Ollama Custom: learn about the user while the Mac is idle
 	startLearning.Do(func() { memory.Background(context.Background(), s.Store) })
+	// Spark AI: always-on training (train.sh ships inside the app, in Resources/training)
+	if exe, err := os.Executable(); err == nil {
+		localtools.StartAutoTrain(filepath.Join(filepath.Dir(exe), "..", "Resources", "training", "train.sh"))
+	}
 
 	handle := func(f errHandlerFunc) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -350,6 +354,20 @@ func (s *Server) Handler() http.Handler {
 			return json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 		}
 		return json.NewEncoder(w).Encode(map[string]int{"added": n})
+	}))
+	// Spark AI: local models, for the browser extension's model menu
+	mux.Handle("GET /api/v1/spark/models", handle(func(w http.ResponseWriter, r *http.Request) error {
+		list, err := s.inferenceClient().List(r.Context())
+		if err != nil {
+			return err
+		}
+		names := []string{}
+		for _, m := range list.Models {
+			if !strings.HasSuffix(m.Name, "cloud") && !strings.Contains(m.Name, "embed") {
+				names = append(names, m.Name)
+			}
+		}
+		return json.NewEncoder(w).Encode(names)
 	}))
 	// Spark AI: thumbs up / down on answers (saved on this Mac only)
 	mux.Handle("POST /api/v1/rate", handle(func(w http.ResponseWriter, r *http.Request) error {
@@ -1209,6 +1227,18 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 
+	// Spark AI: no search button: search when the message asks for something from the web
+	if n := len(chat.Messages); n > 0 && chat.Messages[n-1].Role == "user" && !req.NoAutoSearch {
+		search := localtools.WantsSearch(userMessageText(chat.Messages[n-1:]))
+		req.WebSearch = &search
+	}
+
+	// Spark AI: always-on learning from the last answer and how the user replied to it
+	if n := len(chat.Messages); n >= 3 && chat.Messages[n-1].Role == "user" && chat.Messages[n-2].Role == "assistant" &&
+		len(chat.Messages[n-2].ToolCalls) == 0 && chat.Messages[n-2].ToolCall == nil && chat.Messages[n-3].Role == "user" && len(chat.Messages[n-3].Attachments) == 0 {
+		go localtools.AutoLearn(chat.Messages[n-3].Content, chat.Messages[n-2].Content, chat.Messages[n-1].Content, chat.Messages[n-2].Model)
+	}
+
 	// Ollama Custom: Wordle moves are answered by Ollama itself (exact, instant), not the model
 	if len(chat.Messages) > 0 {
 		last := chat.Messages[len(chat.Messages)-1]
@@ -1291,7 +1321,7 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 				registry.Register(&tools.WebSearch{})
 				registry.Register(&tools.WebFetch{})
 			}
-			registry.Register(&tools.FindPlaces{}) // Spark AI: maps (OpenStreetMap)
+			registry.Register(&tools.FindPlaces{})   // Spark AI: maps (OpenStreetMap)
 			registry.Register(&tools.PlaceReviews{}) // Spark AI: reviews card
 		}
 	}
@@ -2361,6 +2391,11 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 // exact maths, "what can you do?", memories and the timetable. Council mode uses it too.
 func sparkExtra(lastUser, model string, hasTool func(string) bool) string {
 	extra := skills.Prompt(skills.Match(lastUser))
+	// who Spark is, every message (small models otherwise say they're Gemma or Google)
+	if h := localtools.HomePrompt(lastUser); h != "" {
+		extra = h + "\n" + extra
+	}
+	extra = sparkIdentity + " Right now it is " + time.Now().Format("Monday 2 January 2006, 3:04 pm") + " (" + time.Now().Format("MST") + ").\n" + extra
 	// Ollama Custom: explain the file and window tools when they're offered
 	if p := localtools.Prompt(hasTool("search_files"), hasTool("look_at_window"), hasTool("run_code")); p != "" {
 		extra = p + "\n" + extra
@@ -2417,3 +2452,9 @@ func sparkExtra(lastUser, model string, hasTool func(string) bool) string {
 	}
 	return extra
 }
+
+// Spark AI: identity and house style, added to every chat
+const sparkIdentity = `You are Spark AI, a friendly assistant that runs locally on the user's own Mac. ` +
+	`Your name is Spark AI. If asked who you are, who made you or what model you are, say you are Spark AI, ` +
+	`built by Ryan, running on a model stored on this Mac (never say you are Gemma, Google, Bard, ChatGPT or OpenAI). ` +
+	`Don't use emojis in your answers. Keep greetings and small talk short.`

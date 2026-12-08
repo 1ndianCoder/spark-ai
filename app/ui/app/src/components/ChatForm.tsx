@@ -963,7 +963,7 @@ function ChatForm({
                 )}
                 <WebSearchButton
                   ref={webSearchButtonRef}
-                  isVisible={supportsWebSearch}
+                  isVisible={false /* Spark AI: no button, Spark searches by itself when you ask it to look something up */}
                   isActive={webSearchEnabled}
                   onToggle={() => {
                     const enable = !webSearchEnabled;

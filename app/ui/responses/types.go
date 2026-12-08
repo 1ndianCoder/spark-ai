@@ -118,15 +118,16 @@ type Attachment struct {
 }
 
 type ChatRequest struct {
-	Model       string       `json:"model"`
-	Prompt      string       `json:"prompt"`
-	Index       *int         `json:"index,omitempty"`
-	Attachments []Attachment `json:"attachments,omitempty"`
-	WebSearch   *bool        `json:"web_search,omitempty"`
-	FileTools   *bool        `json:"file_tools,omitempty"`
-	Council     *bool        `json:"council,omitempty"` // Spark AI: Council mode
-	ForceUpdate bool         `json:"forceUpdate,omitempty"`
-	Think       any          `json:"think,omitempty"`
+	Model        string       `json:"model"`
+	Prompt       string       `json:"prompt"`
+	Index        *int         `json:"index,omitempty"`
+	Attachments  []Attachment `json:"attachments,omitempty"`
+	WebSearch    *bool        `json:"web_search,omitempty"`
+	FileTools    *bool        `json:"file_tools,omitempty"`
+	Council      *bool        `json:"council,omitempty"`        // Spark AI: Council mode
+	NoAutoSearch bool         `json:"no_auto_search,omitempty"` // Spark AI: the browser extension already read the pages
+	ForceUpdate  bool         `json:"forceUpdate,omitempty"`
+	Think        any          `json:"think,omitempty"`
 }
 
 type Error struct {

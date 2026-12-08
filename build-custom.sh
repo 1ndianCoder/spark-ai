@@ -48,6 +48,11 @@ for f in ollama ollamaDark ollamaUpdate ollamaUpdateDark; do
 done
 
 # the native helper for the file and window tools (window list, clicks, PDF text…)
+# Spark AI: browser extension helper
+swiftc -O -parse-as-library extension/SparkBridge.swift -o "$OUT/Contents/Resources/spark-bridge" 2>/dev/null
+# Spark AI: always-on training scripts
+mkdir -p "$OUT/Contents/Resources/training"
+cp training/train.sh training/prepare.py training/fix_shared.py "$OUT/Contents/Resources/training/"
 swiftc -O app/localtools/native/winhelper.swift -o "$OUT/Contents/Resources/winhelper" 2>/dev/null
 
 # Spark Lens: ⌘⌥⌃Space shrinks the screen into a frame with an AI helper beside it
@@ -101,4 +106,5 @@ if [ "$1" = "install" ]; then
   rm -rf "$OUT"
   open "/Applications/Spark AI.app"
   echo ">>> installed /Applications/Spark AI.app"
+  ./extension/install-helper.sh
 fi

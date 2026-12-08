@@ -6,7 +6,6 @@ import StreamingMarkdownContent from "./StreamingMarkdownContent";
 import { ImageThumbnail } from "./ImageThumbnail";
 import { isImageFile } from "@/utils/imageUtils";
 import CopyButton from "./CopyButton";
-import RateButtons from "./RateButtons";
 import React, { useState, useMemo, useRef } from "react";
 
 const Message = React.memo(
@@ -914,7 +913,6 @@ function OtherRoleMessage({
   isFaded,
   browserToolResult,
   lastToolQuery,
-  prompt,
 }: {
   prompt?: string;
   message: MessageType;
@@ -1019,9 +1017,6 @@ function OtherRoleMessage({
               className="copy-button z-10 text-neutral-500 dark:text-neutral-400"
               title="Copy"
             />
-            {prompt && (
-              <RateButtons prompt={prompt} answer={message.content || ""} model={message.model} />
-            )}
           </div>
         )}
     </div>

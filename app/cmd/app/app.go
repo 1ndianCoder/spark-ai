@@ -200,6 +200,11 @@ func main() {
 	wv.port = port
 	wv.token = token
 	uiServerPort = port
+	// Spark AI: tell the browser extension's helper where Spark is (readable by this user only)
+	if home, err := os.UserHomeDir(); err == nil {
+		b, _ := json.Marshal(map[string]any{"port": port, "token": token})
+		os.WriteFile(filepath.Join(home, ".ollama", "spark-bridge.json"), b, 0o600)
+	}
 
 	st := &store.Store{}
 	if devMode {

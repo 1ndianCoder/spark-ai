@@ -15,9 +15,12 @@ export MLX_MPI_LIBNAME=/nonexistent   # Anaconda ships a different MPI that cras
 [ -x "$PY" ] || { echo "Training tools aren't installed: python3 -m venv $DIR/venv && $DIR/venv/bin/pip install mlx-lm"; exit 1; }
 
 RUN="$DIR/run-$(date +%Y%m%d-%H%M)"
-"$PY" "$HERE/prepare.py" "$RATINGS" "$RUN/data" "$MIN"
+mkdir -p "$RUN"
+# your thumbs-up answers, plus Spark's starter examples (seed.jsonl) if they're there
+cat "$RATINGS" "$DIR/seed.jsonl" 2>/dev/null > "$RUN/all.jsonl" || true
+"$PY" "$HERE/prepare.py" "$RUN/all.jsonl" "$RUN/data" "$MIN"
 N=$(wc -l < "$RUN/data/train.jsonl")
-ITERS="${ITERS:-$(( N * 3 < 100 ? 100 : (N * 3 > 1000 ? 1000 : N * 3) ))}"   # about 3 passes over the examples
+ITERS="${ITERS:-$(( N * 5 / 2 < 50 ? 50 : (N * 5 / 2 > ${ITERS_MAX:-600} ? ${ITERS_MAX:-600} : N * 5 / 2) ))}"   # about 2.5 passes: more starts memorising (tested)
 
 echo ">>> training on $N examples for $ITERS steps (this is the slow part)"
 "$PY" -m mlx_lm lora --model "$BASE" --train --data "$RUN/data" --adapter-path "$RUN/adapter" \
