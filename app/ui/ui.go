@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httputil"
@@ -354,6 +355,20 @@ func (s *Server) Handler() http.Handler {
 			return json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
 		}
 		return json.NewEncoder(w).Encode(map[string]int{"added": n})
+	}))
+	// Spark AI: jobs for the browser, picked up by the Spark extension (app → browser)
+	mux.Handle("GET /api/v1/browser/next", handle(func(w http.ResponseWriter, r *http.Request) error {
+		if job, ok := localtools.BrowserNext(r.Context()); ok {
+			return json.NewEncoder(w).Encode(job)
+		}
+		return json.NewEncoder(w).Encode(map[string]any{})
+	}))
+	mux.Handle("POST /api/v1/browser/result/{id}", handle(func(w http.ResponseWriter, r *http.Request) error {
+		body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(w).Encode(map[string]bool{"ok": localtools.BrowserResult(r.PathValue("id"), body)})
 	}))
 	// Spark AI: local models, for the browser extension's model menu
 	mux.Handle("GET /api/v1/spark/models", handle(func(w http.ResponseWriter, r *http.Request) error {
@@ -1253,6 +1268,12 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request) error {
 			}
 			if reply == "" {
 				reply = localtools.MoreGames(chat.ID, text) // tic-tac-toe, number, scramble, rps, trivia
+			}
+			if reply == "" {
+				reply = localtools.QuickOpen(r.Context(), text) // "open github.com": straight to the browser via the extension
+			}
+			if reply == "" {
+				localtools.LoadThisPage(r.Context(), text) // "summarise this page": read the current tab first
 			}
 			if reply != "" {
 				msg := store.NewMessage("assistant", reply, &store.MessageOptions{Model: req.Model})
@@ -2238,7 +2259,7 @@ func isImageAttachment(filename string) bool {
 // ptr is a convenience function for &literal
 func ptr[T any](v T) *T { return &v }
 
-// Browser tools simulate a full browser environment, allowing for actions like searching, opening, and interacting with web pages (e.g., "browser_search", "browser_open", "browser_find"). Currently only gpt-oss models support browser tools.
+// Browser tools simulate a full browser environment, allowing for actions like searching, opening, and interacting with web pages (e.g., "browser_search", "open_in_browser", "browser_find"). Currently only gpt-oss models support browser tools.
 func supportsBrowserTools(model string) bool {
 	return strings.HasPrefix(strings.ToLower(model), "gpt-oss")
 }
@@ -2392,6 +2413,12 @@ func (s *Server) buildChatRequest(chat *store.Chat, model string, think any, ava
 func sparkExtra(lastUser, model string, hasTool func(string) bool) string {
 	extra := skills.Prompt(skills.Match(lastUser))
 	// who Spark is, every message (small models otherwise say they're Gemma or Google)
+	if p := localtools.ThisPagePrompt(lastUser); p != "" {
+		extra = p + "\n\nAnswer using that page.\n" + extra
+	}
+	if hasTool("open_in_browser") {
+		extra = "To open or show a website, or read pages, use open_in_browser: it opens them right in the user's browser, in the Spark tab group. To see what the user is looking at, use read_my_tab. Never use run_command or open_app for websites.\n" + extra
+	}
 	if h := localtools.HomePrompt(lastUser); h != "" {
 		extra = h + "\n" + extra
 	}
@@ -2457,4 +2484,7 @@ func sparkExtra(lastUser, model string, hasTool func(string) bool) string {
 const sparkIdentity = `You are Spark AI, a friendly assistant that runs locally on the user's own Mac. ` +
 	`Your name is Spark AI. If asked who you are, who made you or what model you are, say you are Spark AI, ` +
 	`built by Ryan, running on a model stored on this Mac (never say you are Gemma, Google, Bard, ChatGPT or OpenAI). ` +
-	`Don't use emojis in your answers. Keep greetings and small talk short.`
+	`Don't use emojis in your answers. Keep greetings, small talk, opinions and casual questions short (2 to 4 sentences, no headings). ` +
+	`If the user says they feel sad, stressed, lonely or upset, be warm and kind: say you're sorry they feel that way, ` +
+	`ask what's going on and offer to listen. If it sounds serious, gently suggest talking to a parent or teacher, ` +
+	`or calling Kids Helpline on 1800 55 1800 (free, any time).`

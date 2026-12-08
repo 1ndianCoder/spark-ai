@@ -53,7 +53,7 @@ func handle(_ msg: [String: Any]) async {
     req.httpMethod = (msg["method"] as? String) ?? "GET"
     req.setValue("token=\(token)", forHTTPHeaderField: "Cookie")
     req.timeoutInterval = 600
-    if let body = msg["body"] {
+    if let body = msg["body"], !(body is NSNull), JSONSerialization.isValidJSONObject(body) {
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     }

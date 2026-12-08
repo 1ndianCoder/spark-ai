@@ -19,8 +19,8 @@ type Config struct {
 	Code    bool `json:"code"`   // run code (sandboxed), change files (with backups), make zips
 	School  bool `json:"school"` // include the Edval timetable
 	// Spark AI
-	Terminal bool `json:"terminal"` // run commands (asks first for anything that changes things)
-	Apps     bool `json:"apps"`     // Apple Notes, Outlook drafts, open apps
+	Terminal bool   `json:"terminal"`       // run commands (asks first for anything that changes things)
+	Apps     bool   `json:"apps"`           // Apple Notes, Outlook drafts, open apps
 	Home     string `json:"home,omitempty"` // suburb for "near me" (stays on this Mac)
 }
 
@@ -220,6 +220,12 @@ func Register[T any](r interface{ Register(T) }, cfg Config, message string, wra
 	}
 	if cfg.Apps && appWords.MatchString(message) {
 		for _, t := range AppTools() {
+			r.Register(wrap(t))
+		}
+	}
+	// the browser, directly through the Spark extension (when it's connected)
+	if BrowserConnected() && (browserWords.MatchString(message) || WantsSearch(message)) {
+		for _, t := range BrowserTools() {
 			r.Register(wrap(t))
 		}
 	}

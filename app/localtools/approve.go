@@ -10,7 +10,9 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -98,6 +100,14 @@ func notify(title, text string) {
 			s = s[:180] + "…"
 		}
 		return s
+	}
+	// Spark's own notifier app, so the notification shows the Spark icon
+	if exe, err := os.Executable(); err == nil {
+		app := filepath.Join(filepath.Dir(exe), "..", "Resources", "Spark AI Notify.app")
+		if _, err := os.Stat(app); err == nil {
+			exec.Command("open", "-g", "-n", app, "--args", q(title), q(text)).Start()
+			return
+		}
 	}
 	exec.Command("osascript", "-e", fmt.Sprintf(`display notification "%s" with title "%s" sound name "Glass"`, q(text), q(title))).Start()
 }

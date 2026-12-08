@@ -55,6 +55,25 @@ mkdir -p "$OUT/Contents/Resources/training"
 cp training/train.sh training/prepare.py training/fix_shared.py "$OUT/Contents/Resources/training/"
 swiftc -O app/localtools/native/winhelper.swift -o "$OUT/Contents/Resources/winhelper" 2>/dev/null
 
+# Spark AI notifications with the Spark icon
+NOTE="$OUT/Contents/Resources/Spark AI Notify.app"
+mkdir -p "$NOTE/Contents/MacOS" "$NOTE/Contents/Resources"
+swiftc -O -parse-as-library app/notifier/SparkNotify.swift -o "$NOTE/Contents/MacOS/SparkNotify"
+cp branding/icon.icns "$NOTE/Contents/Resources/icon.icns"
+cat > "$NOTE/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Spark AI</string>
+  <key>CFBundleDisplayName</key><string>Spark AI</string>
+  <key>CFBundleIdentifier</key><string>com.sparkai.notify</string>
+  <key>CFBundleExecutable</key><string>SparkNotify</string>
+  <key>CFBundleIconFile</key><string>icon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSUIElement</key><true/>
+</dict></plist>
+PLIST
+
 # Spark Lens: ⌘⌥⌃Space shrinks the screen into a frame with an AI helper beside it
 LENS="$OUT/Contents/Resources/Spark Lens.app"
 mkdir -p "$LENS/Contents/MacOS" "$LENS/Contents/Resources"
@@ -81,6 +100,7 @@ security find-identity -p codesigning 2>/dev/null | grep -q '"Local AI Developer
 # sign Spark Lens on its own first (--deep skips apps inside Resources), so its
 # Screen Recording permission survives updates
 codesign --force --sign "$ID" --identifier com.sparkai.lens "$OUT/Contents/Resources/Spark Lens.app"
+codesign --force --sign "$ID" --identifier com.sparkai.notify "$OUT/Contents/Resources/Spark AI Notify.app"
 codesign --force --deep --sign "$ID" "$OUT"
 echo ">>> built $OUT (signed: $ID)"
 
